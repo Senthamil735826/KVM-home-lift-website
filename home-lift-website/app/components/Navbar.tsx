@@ -18,70 +18,135 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="fixed top-0 z-50 w-full border-b border-black/10 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <a href="#home" className="flex items-center">
+    <header className="fixed left-0 right-0 top-0 z-[9999] w-full bg-slate-950 shadow-lg">
+
+      {/* =====================================================
+          MAIN NAVBAR
+      ====================================================== */}
+
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+
+        {/* ===================================================
+            LOGO
+        ==================================================== */}
+
+        <a
+          href="#home"
+          onClick={() => setOpen(false)}
+          className="flex shrink-0 items-center"
+        >
           <img
-            src="images/logo2-removebg-preview.png"
+            src="/images/icon-removebg-preview.png"
             alt="KVM Home Lift"
-            className="h-12 w-auto"
+            className="h-14 w-auto object-contain"
           />
         </a>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        {/* ===================================================
+            DESKTOP NAVIGATION
+        ==================================================== */}
+
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
+
           {navItems.map((item) => (
             <a
               key={item.name}
               href={item.href}
-              className="text-sm font-medium text-slate-700 transition hover:text-amber-600"
+              className="whitespace-nowrap text-sm font-medium text-white/80 transition-colors duration-200 hover:text-amber-400"
             >
               {item.name}
             </a>
           ))}
+
         </nav>
+
+        {/* ===================================================
+            DESKTOP CONSULTATION BUTTON
+        ==================================================== */}
 
         <a
           href="#contact"
-          className="hidden items-center gap-2 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-amber-600 lg:flex"
+          className="hidden items-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-semibold text-black transition-all duration-200 hover:bg-amber-400 lg:flex"
         >
           <Phone size={16} />
-          Free Consultation
+          <span>Free Consultation</span>
         </a>
 
+        {/* ===================================================
+            MOBILE MENU BUTTON
+        ==================================================== */}
+
         <button
-          onClick={() => setOpen(!open)}
-          className="lg:hidden"
-          aria-label="Toggle menu"
+          type="button"
+          aria-label={
+            open
+              ? "Close navigation menu"
+              : "Open navigation menu"
+          }
+          aria-expanded={open}
+          onClick={() => setOpen((previous) => !previous)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-black transition-all duration-200 hover:bg-amber-400 active:scale-95 lg:hidden"
         >
-          {open ? <X /> : <Menu />}
+          {open ? (
+            <X
+              size={25}
+              strokeWidth={2.5}
+            />
+          ) : (
+            <Menu
+              size={25}
+              strokeWidth={2.5}
+            />
+          )}
         </button>
+
       </div>
-      
+
+      {/* =====================================================
+          MOBILE NAVIGATION
+      ====================================================== */}
 
       {open && (
-        <div className="border-t bg-white px-6 py-5 lg:hidden">
-          <nav className="flex flex-col gap-4">
+        <div className="border-t border-white/10 bg-slate-950 lg:hidden">
+
+          <nav className="mx-auto flex max-w-7xl flex-col px-5 pb-5">
+
+            {/* -------------------------------------------------
+                MOBILE NAV LINKS
+            -------------------------------------------------- */}
+
             {navItems.map((item) => (
               <a
                 key={item.name}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="font-medium"
+                className="border-b border-white/10 py-4 text-base font-semibold text-white transition-colors duration-200 hover:text-amber-400"
               >
                 {item.name}
               </a>
             ))}
 
+            {/* -------------------------------------------------
+                MOBILE CONSULTATION BUTTON
+            -------------------------------------------------- */}
+
             <a
               href="#contact"
               onClick={() => setOpen(false)}
-              className="rounded-lg bg-slate-950 px-5 py-3 text-center font-semibold text-white"
+              className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3.5 text-sm font-semibold text-black transition-all duration-200 hover:bg-amber-400 active:scale-[0.98]"
             >
-              Free Consultation
+              <Phone size={17} />
+
+              <span>
+                Free Consultation
+              </span>
             </a>
+
           </nav>
+
         </div>
       )}
+
     </header>
   );
 }

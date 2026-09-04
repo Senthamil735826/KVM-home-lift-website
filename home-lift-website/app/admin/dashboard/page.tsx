@@ -1,77 +1,316 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   MessageSquare,
   Users,
   CalendarCheck,
   Package,
   ArrowUpRight,
+  RefreshCw,
 } from "lucide-react";
 
+type EnquiryStatus =
+  | "New"
+  | "Contacted"
+  | "Site Visit";
+
 type Enquiry = {
-  id: number;
+  id: number | string;
   name: string;
   phone: string;
   email?: string;
-  requirement: string;
+  requirement?: string;
+  address?: string;
   message?: string;
-  status: "New" | "Contacted" | "Site Visit";
+  date?: string | number | null;
+  createdAt?: string | number | null;
+  created_at?: string | number | null;
+  status?: EnquiryStatus | string;
+};
+
+type Product = {
+  id: number;
+  name: string;
+  description: string;
+  status: "Active" | "Inactive";
+  image: string;
+};
+
+type Stat = {
+  title: string;
+  value: number;
+  icon: typeof MessageSquare;
 };
 
 export default function Dashboard() {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [productCount, setProductCount] = useState(0);
+  const [enquiries, setEnquiries] =
+    useState<Enquiry[]>([]);
 
-  useEffect(() => {
-    loadDashboardData();
+  const [productCount, setProductCount] =
+    useState(0);
 
-    const handleFocus = () => {
-      loadDashboardData();
-    };
+  const [loading, setLoading] =
+    useState(true);
 
-    window.addEventListener("focus", handleFocus);
+  const [error, setError] =
+    useState("");
 
-    return () => {
-      window.removeEventListener("focus", handleFocus);
-    };
+  const [greeting, setGreeting] =
+    useState("Good morning");
+
+  // =========================================================
+  // TIME BASED GREETING
+  // =========================================================
+
+  const updateGreeting = useCallback(() => {
+    const hour = new Date().getHours();
+
+    if (hour >= 5 && hour < 12) {
+      setGreeting("Good morning");
+    } else if (hour >= 12 && hour < 17) {
+      setGreeting("Good afternoon");
+    } else if (hour >= 17 && hour < 21) {
+      setGreeting("Good evening");
+    } else {
+      setGreeting("Good night");
+    }
   }, []);
 
-  const loadDashboardData = () => {
+  // =========================================================
+  // SAFE DATE FORMAT
+  // =========================================================
+
+  const formatDate = (
+    value?: string | number | null
+  ) => {
+    if (
+      value === undefined ||
+      value === null ||
+      value === ""
+    ) {
+      return "—";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "—";
+    }
+
+    return date.toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  // =========================================================
+  // LOAD ENQUIRIES
+  // =========================================================
+
+  const loadEnquiries = useCallback(async () => {
     try {
-      const savedEnquiries =
-        localStorage.getItem("kvm-enquiries");
+      const response = await fetch(
+        "/api/enquiries",
+        {
+          method: "GET",
+          cache: "no-store",
+        }
+      );
 
-      const savedProducts =
-        localStorage.getItem("kvm-products");
+      if (!response.ok) {
+        throw new Error(
+          "Failed to load enquiries"
+        );
+      }
 
-      if (savedEnquiries) {
-        setEnquiries(JSON.parse(savedEnquiries));
+      const data = await response.json();
+
+      if (Array.isArray(data)) {
+        setEnquiries(data);
+      } else if (
+        Array.isArray(data?.enquiries)
+      ) {
+        setEnquiries(data.enquiries);
+      } else if (
+        Array.isArray(data?.data)
+      ) {
+        setEnquiries(data.data);
       } else {
         setEnquiries([]);
       }
+    } catch (err) {
+      console.error(
+        "Enquiry loading error:",
+        err
+      );
 
-      if (savedProducts) {
-        setProductCount(
-          JSON.parse(savedProducts).length
+      setError(
+        "Unable to load enquiries."
+      );
+
+      setEnquiries([]);
+    }
+  }, []);
+
+  // =========================================================
+  // LOAD PRODUCTS
+  //
+  // IMPORTANT:
+  // Your Products page uses localStorage:
+  // "kvm-products"
+  // =========================================================
+
+  const loadProducts = useCallback(() => {
+    try {
+      const savedProducts =
+        localStorage.getItem(
+          "kvm-products"
         );
+
+      if (!savedProducts) {
+        setProductCount(0);
+        return;
+      }
+
+      const products: Product[] =
+        JSON.parse(savedProducts);
+
+      if (Array.isArray(products)) {
+        setProductCount(products.length);
       } else {
         setProductCount(0);
       }
-    } catch (error) {
-      console.error("Dashboard data error:", error);
+    } catch (err) {
+      console.error(
+        "Product loading error:",
+        err
+      );
+
+      setProductCount(0);
     }
-  };
+  }, []);
 
-  const newLeads = enquiries.filter(
-    (item) => item.status === "New"
-  ).length;
+  // =========================================================
+  // LOAD EVERYTHING
+  // =========================================================
 
-  const siteVisits = enquiries.filter(
-    (item) => item.status === "Site Visit"
-  ).length;
+  const loadDashboard = useCallback(
+    async () => {
+      setLoading(true);
 
-  const stats = [
+      setError("");
+
+      await loadEnquiries();
+
+      // localStorage is browser-only.
+      loadProducts();
+
+      updateGreeting();
+
+      setLoading(false);
+    },
+    [
+      loadEnquiries,
+      loadProducts,
+      updateGreeting,
+    ]
+  );
+
+  // =========================================================
+  // INITIAL LOAD
+  // =========================================================
+
+  useEffect(() => {
+    loadDashboard();
+
+    // -------------------------------------------------------
+    // Refresh every 10 seconds
+    // -------------------------------------------------------
+
+    const interval =
+      window.setInterval(() => {
+        loadDashboard();
+      }, 10000);
+
+    // -------------------------------------------------------
+    // Product changes from another browser tab
+    // -------------------------------------------------------
+
+    const handleStorage = (
+      event: StorageEvent
+    ) => {
+      if (
+        event.key === "kvm-products"
+      ) {
+        loadProducts();
+      }
+
+      if (
+        event.key === "kvm-enquiries"
+      ) {
+        loadDashboard();
+      }
+    };
+
+    // -------------------------------------------------------
+    // Refresh when admin comes back to tab
+    // -------------------------------------------------------
+
+    const handleFocus = () => {
+      loadDashboard();
+    };
+
+    window.addEventListener(
+      "storage",
+      handleStorage
+    );
+
+    window.addEventListener(
+      "focus",
+      handleFocus
+    );
+
+    return () => {
+      window.clearInterval(interval);
+
+      window.removeEventListener(
+        "storage",
+        handleStorage
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
+    };
+  }, [loadDashboard, loadProducts]);
+
+  // =========================================================
+  // COUNTS
+  // =========================================================
+
+  const newLeads =
+    enquiries.filter(
+      (item) =>
+        item.status === "New"
+    ).length;
+
+  const siteVisits =
+    enquiries.filter(
+      (item) =>
+        item.status === "Site Visit"
+    ).length;
+
+  // =========================================================
+  // STATS
+  // =========================================================
+
+  const stats: Stat[] = [
     {
       title: "Total Enquiries",
       value: enquiries.length,
@@ -94,39 +333,151 @@ export default function Dashboard() {
     },
   ];
 
+  // =========================================================
+  // RECENT ENQUIRIES
+  // =========================================================
+
+  const recentEnquiries =
+    [...enquiries]
+      .sort((a, b) => {
+        const dateA =
+          new Date(
+            a.date ??
+              a.createdAt ??
+              a.created_at ??
+              ""
+          ).getTime();
+
+        const dateB =
+          new Date(
+            b.date ??
+              b.createdAt ??
+              b.created_at ??
+              ""
+          ).getTime();
+
+        if (Number.isNaN(dateA)) {
+          return 1;
+        }
+
+        if (Number.isNaN(dateB)) {
+          return -1;
+        }
+
+        return dateB - dateA;
+      })
+      .slice(0, 10);
+
+  // =========================================================
+  // STATUS STYLE
+  // =========================================================
+
+  const getStatusClass = (
+    status?: string
+  ) => {
+    if (status === "New") {
+      return "bg-blue-100 text-blue-700";
+    }
+
+    if (status === "Contacted") {
+      return "bg-amber-100 text-amber-700";
+    }
+
+    if (status === "Site Visit") {
+      return "bg-green-100 text-green-700";
+    }
+
+    return "bg-slate-100 text-slate-600";
+  };
+
+  // =========================================================
+  // REFRESH
+  // =========================================================
+
+  const handleRefresh = () => {
+    loadDashboard();
+  };
+
+  // =========================================================
+  // UI
+  // =========================================================
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-100">
 
-      {/* Header */}
-      <header className="border-b bg-white px-6 py-5 md:px-10">
-        <p className="text-sm text-slate-500">
-          Admin Panel
-        </p>
+      {/* =====================================================
+          HEADER
+      ====================================================== */}
 
-        <h1 className="mt-1 text-2xl font-bold text-slate-950">
-          Dashboard
-        </h1>
+      <header className="border-b border-slate-200 bg-white px-4 py-5 sm:px-6 md:px-10">
+
+        <div className="flex items-center justify-between gap-4">
+
+          <div>
+            <p className="text-sm text-slate-500">
+              Admin Panel
+            </p>
+
+            <h1 className="mt-1 text-2xl font-bold text-slate-950">
+              Dashboard
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading}
+            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={
+                loading
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+
+            <span className="hidden sm:inline">
+              Refresh
+            </span>
+          </button>
+
+        </div>
+
       </header>
 
-      <div className="p-6 md:p-10">
+      {/* =====================================================
+          CONTENT
+      ====================================================== */}
 
-        {/* Welcome */}
-        <div className="rounded-3xl bg-slate-950 p-8 text-white">
-          <p className="text-sm text-amber-500">
+      <main className="w-full px-4 py-5 sm:px-6 sm:py-6 md:px-10 md:py-10">
+
+        {/* ===================================================
+            WELCOME
+        ==================================================== */}
+
+        <section className="w-full rounded-2xl bg-slate-950 p-6 text-white sm:rounded-3xl sm:p-8">
+
+          <p className="text-sm font-semibold text-amber-500">
             KVM HOME LIFT
           </p>
 
-          <h2 className="mt-2 text-3xl font-bold">
-            Good morning, Admin 👋
+          <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+            {greeting}, Admin 👋
           </h2>
 
-          <p className="mt-3 text-white/60">
-            Here's what's happening with your business today.
+          <p className="mt-3 text-sm leading-6 text-white/60 sm:text-base">
+            Here&apos;s what&apos;s happening with your business today.
           </p>
-        </div>
 
-        {/* Stats */}
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        </section>
+
+        {/* ===================================================
+            STAT BOXES
+        ==================================================== */}
+
+        <section className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-8 lg:grid-cols-4 lg:gap-5">
 
           {stats.map((stat) => {
             const Icon = stat.icon;
@@ -134,13 +485,14 @@ export default function Dashboard() {
             return (
               <div
                 key={stat.title}
-                className="rounded-2xl border bg-white p-6"
+                className="min-h-[145px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[165px] sm:p-6"
               >
-                <div className="flex items-center justify-between">
+
+                <div className="flex items-start justify-between">
 
                   <div className="rounded-xl bg-amber-100 p-3">
                     <Icon
-                      size={22}
+                      size={20}
                       className="text-amber-600"
                     />
                   </div>
@@ -152,11 +504,11 @@ export default function Dashboard() {
 
                 </div>
 
-                <p className="mt-5 text-sm text-slate-500">
+                <p className="mt-4 text-xs font-medium text-slate-500 sm:text-sm">
                   {stat.title}
                 </p>
 
-                <p className="mt-1 text-3xl font-bold">
+                <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
                   {stat.value}
                 </p>
 
@@ -164,45 +516,98 @@ export default function Dashboard() {
             );
           })}
 
-        </div>
+        </section>
 
-        {/* Recent Enquiries */}
-        <div className="mt-8 rounded-2xl border bg-white">
+        {/* ===================================================
+            ERROR
+        ==================================================== */}
 
-          <div className="border-b px-6 py-5">
-            <h2 className="font-bold text-slate-950">
-              Recent Enquiries
-            </h2>
+        {error && (
+          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
 
-            <p className="mt-1 text-sm text-slate-500">
-              Enquiries received from your website.
-            </p>
+        {/* ===================================================
+            RECENT ENQUIRIES
+        ==================================================== */}
+
+        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:mt-8">
+
+          {/* Header */}
+
+          <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
+
+            <div className="flex items-center justify-between gap-4">
+
+              <div>
+
+                <h2 className="font-bold text-slate-950">
+                  Recent Enquiries
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Enquiries received from your website.
+                </p>
+
+              </div>
+
+              <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                {enquiries.length} total
+              </div>
+
+            </div>
+
           </div>
 
-          {enquiries.length === 0 ? (
+          {/* Loading */}
+
+          {loading ? (
 
             <div className="px-6 py-16 text-center">
+
+              <RefreshCw
+                size={30}
+                className="mx-auto animate-spin text-amber-500"
+              />
+
+              <p className="mt-4 text-sm text-slate-500">
+                Loading dashboard...
+              </p>
+
+            </div>
+
+          ) : recentEnquiries.length === 0 ? (
+
+            /* Empty */
+
+            <div className="px-6 py-16 text-center">
+
               <MessageSquare
                 size={35}
                 className="mx-auto text-slate-300"
               />
 
-              <h3 className="mt-4 font-semibold">
+              <h3 className="mt-4 font-semibold text-slate-950">
                 No enquiries yet
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
                 Customer enquiries will appear here.
               </p>
+
             </div>
 
           ) : (
 
+            /* Table */
+
             <div className="overflow-x-auto">
 
-              <table className="w-full min-w-[750px]">
+              <table className="w-full min-w-[800px]">
 
                 <thead>
+
                   <tr className="border-b bg-slate-50 text-left text-xs uppercase text-slate-500">
 
                     <th className="px-6 py-4">
@@ -214,11 +619,11 @@ export default function Dashboard() {
                     </th>
 
                     <th className="px-6 py-4">
-                      Email
+                      Requirement
                     </th>
 
                     <th className="px-6 py-4">
-                      Requirement
+                      Date
                     </th>
 
                     <th className="px-6 py-4">
@@ -226,57 +631,75 @@ export default function Dashboard() {
                     </th>
 
                   </tr>
+
                 </thead>
 
                 <tbody>
 
-                  {enquiries
-                    .slice()
-                    .reverse()
-                    .slice(0, 10)
-                    .map((enquiry) => (
+                  {recentEnquiries.map(
+                    (enquiry) => (
 
                       <tr
                         key={enquiry.id}
-                        className="border-b last:border-0"
+                        className="border-b last:border-0 hover:bg-slate-50"
                       >
 
-                        <td className="px-6 py-5 font-semibold">
-                          {enquiry.name}
+                        {/* Customer */}
+
+                        <td className="px-6 py-5">
+
+                          <p className="font-semibold text-slate-950">
+                            {enquiry.name || "Unknown"}
+                          </p>
+
+                          {enquiry.email && (
+                            <p className="mt-1 max-w-[220px] truncate text-xs text-slate-400">
+                              {enquiry.email}
+                            </p>
+                          )}
+
                         </td>
+
+                        {/* Phone */}
 
                         <td className="px-6 py-5 text-sm text-slate-500">
-                          {enquiry.phone}
+                          {enquiry.phone || "—"}
                         </td>
+
+                        {/* Requirement */}
+
+                        <td className="px-6 py-5 text-sm text-slate-700">
+                          {enquiry.requirement || "—"}
+                        </td>
+
+                        {/* Date */}
 
                         <td className="px-6 py-5 text-sm text-slate-500">
-                          {enquiry.email || "-"}
+                          {formatDate(
+                            enquiry.date ??
+                              enquiry.createdAt ??
+                              enquiry.created_at
+                          )}
                         </td>
 
-                        <td className="px-6 py-5 text-sm">
-                          {enquiry.requirement}
-                        </td>
+                        {/* Status */}
 
                         <td className="px-6 py-5">
 
                           <span
-                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                              enquiry.status === "New"
-                                ? "bg-blue-100 text-blue-700"
-                                : enquiry.status ===
-                                  "Contacted"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-green-100 text-green-700"
-                            }`}
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(
+                              enquiry.status
+                            )}`}
                           >
-                            {enquiry.status}
+                            {enquiry.status || "New"}
                           </span>
 
                         </td>
 
                       </tr>
 
-                    ))}
+                    )
+                  )}
 
                 </tbody>
 
@@ -286,9 +709,10 @@ export default function Dashboard() {
 
           )}
 
-        </div>
+        </section>
 
-      </div>
+      </main>
+
     </div>
   );
 }

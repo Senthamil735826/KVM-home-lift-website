@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -17,30 +17,84 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  /*
+   * LOGIN PAGE:
+   * /admin/login
+   *
+   * Login page-la sidebar / hamburger / admin topbar
+   * edhuvum show aagakoodadhu.
+   */
+  const isLoginPage = pathname === "/admin/login";
+
+  const openSidebar = () => {
+    setSidebarOpen(true);
+  };
 
   const closeSidebar = () => {
     setSidebarOpen(false);
   };
 
+  // Route change aagumbodhu sidebar close
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  // Desktop-ku resize pannumbodhu sidebar close
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  // Escape press pannina mobile sidebar close
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  /*
+   * IMPORTANT:
+   * Login page-ku AdminLayout UI vendam.
+   * Login page children mattum render pannuvom.
+   */
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
+
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="h-screen w-full overflow-hidden bg-slate-100">
+      <div className="flex h-full w-full">
 
-      {/* ===================================================== */}
-      {/* DESKTOP + MOBILE WRAPPER */}
-      {/* ===================================================== */}
+        {/* =====================================================
+            DESKTOP SIDEBAR
+        ===================================================== */}
 
-      <div className="flex min-h-screen">
-
-        {/* ===================================================== */}
-        {/* DESKTOP SIDEBAR */}
-        {/* ===================================================== */}
-
-        <aside className="hidden w-64 shrink-0 bg-slate-950 text-white md:block">
-          <div className="flex h-full min-h-screen flex-col">
+        <aside className="hidden h-screen w-64 shrink-0 bg-slate-950 text-white md:flex">
+          <div className="flex h-full w-full flex-col">
 
             {/* Logo */}
-            <div className="border-b border-white/10 px-6 py-6">
+            <div className="shrink-0 border-b border-white/10 px-6 py-5">
               <img
                 src="/images/icon-removebg-preview.png"
                 alt="KVM Home Lift"
@@ -52,86 +106,87 @@ export default function AdminLayout({
               </p>
             </div>
 
-            {/* Navigation */}
-            <nav className="flex-1 space-y-2 px-4 py-6">
+            {/* Desktop Navigation */}
+            <nav className="flex-1 overflow-y-auto px-4 py-6">
+              <div className="space-y-2">
 
-              <Link
-                href="/admin/dashboard"
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <LayoutDashboard size={19} />
-                <span>Dashboard</span>
-              </Link>
+                <a
+                  href="/admin/dashboard"
+                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <LayoutDashboard size={19} />
+                  <span>Dashboard</span>
+                </a>
 
-              <Link
-                href="/admin/enquiries"
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <MessageSquare size={19} />
-                <span>Enquiries</span>
-              </Link>
+                <a
+                  href="/admin/enquiries"
+                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <MessageSquare size={19} />
+                  <span>Enquiries</span>
+                </a>
 
-              <Link
-                href="/admin/products"
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <Package size={19} />
-                <span>Products</span>
-              </Link>
+                <a
+                  href="/admin/products"
+                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <Package size={19} />
+                  <span>Products</span>
+                </a>
 
-              <Link
-                href="/admin/projects"
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <FolderKanban size={19} />
-                <span>Projects</span>
-              </Link>
+                <a
+                  href="/admin/projects"
+                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <FolderKanban size={19} />
+                  <span>Projects</span>
+                </a>
 
+              </div>
             </nav>
 
-            {/* Logout */}
-            <div className="border-t border-white/10 p-4">
-
-              <Link
+            {/* Desktop Logout */}
+            <div className="shrink-0 border-t border-white/10 p-4">
+              <a
                 href="/admin/login"
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/60 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/60 transition hover:bg-red-500/10 hover:text-red-400"
               >
                 <LogOut size={19} />
                 <span>Logout</span>
-              </Link>
-
+              </a>
             </div>
 
           </div>
         </aside>
 
-        {/* ===================================================== */}
-        {/* MOBILE OVERLAY */}
-        {/* ===================================================== */}
+        {/* =====================================================
+            MOBILE OVERLAY
+        ===================================================== */}
 
         {sidebarOpen && (
-          <div
-            className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-[2px] md:hidden"
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="fixed inset-0 z-[9998] cursor-default bg-black/60 md:hidden"
             onClick={closeSidebar}
           />
         )}
 
-        {/* ===================================================== */}
-        {/* MOBILE SIDEBAR */}
-        {/* ===================================================== */}
+        {/* =====================================================
+            MOBILE SIDEBAR
+        ===================================================== */}
 
         <aside
-          className={`fixed left-0 top-0 z-[9999] h-screen w-72 bg-slate-950 text-white shadow-2xl transition-transform duration-500 ease-in-out md:hidden ${
+          className={`fixed left-0 top-0 z-[9999] h-screen w-72 bg-slate-950 text-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
             sidebarOpen
               ? "translate-x-0"
               : "-translate-x-full"
           }`}
         >
+          <div className="flex h-full w-full flex-col">
 
-          <div className="flex h-full flex-col">
-
-            {/* Mobile Logo */}
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
+            {/* Mobile Sidebar Header */}
+            <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-5">
 
               <div>
                 <img
@@ -145,94 +200,101 @@ export default function AdminLayout({
                 </p>
               </div>
 
-              {/* Close Button */}
+              {/* Close */}
               <button
                 type="button"
                 onClick={closeSidebar}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/10 active:scale-95"
                 aria-label="Close menu"
               >
-                <X size={24} />
+                <X
+                  size={25}
+                  strokeWidth={2.5}
+                />
               </button>
 
             </div>
 
             {/* Mobile Navigation */}
-            <nav className="flex-1 space-y-2 px-4 py-6">
+            <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
 
-              <Link
-                href="/admin/dashboard"
-                onClick={closeSidebar}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <LayoutDashboard size={20} />
-                <span>Dashboard</span>
-              </Link>
+              <div className="space-y-2">
 
-              <Link
-                href="/admin/enquiries"
-                onClick={closeSidebar}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <MessageSquare size={20} />
-                <span>Enquiries</span>
-              </Link>
+                <a
+                  href="/admin/dashboard"
+                  onClick={closeSidebar}
+                  className="flex min-h-[50px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-white"
+                >
+                  <LayoutDashboard size={20} />
+                  <span>Dashboard</span>
+                </a>
 
-              <Link
-                href="/admin/products"
-                onClick={closeSidebar}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <Package size={20} />
-                <span>Products</span>
-              </Link>
+                <a
+                  href="/admin/enquiries"
+                  onClick={closeSidebar}
+                  className="flex min-h-[50px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-white"
+                >
+                  <MessageSquare size={20} />
+                  <span>Enquiries</span>
+                </a>
 
-              <Link
-                href="/admin/projects"
-                onClick={closeSidebar}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-              >
-                <FolderKanban size={20} />
-                <span>Projects</span>
-              </Link>
+                <a
+                  href="/admin/products"
+                  onClick={closeSidebar}
+                  className="flex min-h-[50px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-white"
+                >
+                  <Package size={20} />
+                  <span>Products</span>
+                </a>
+
+                <a
+                  href="/admin/projects"
+                  onClick={closeSidebar}
+                  className="flex min-h-[50px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-white"
+                >
+                  <FolderKanban size={20} />
+                  <span>Projects</span>
+                </a>
+
+              </div>
 
             </nav>
-
             {/* Mobile Logout */}
-            <div className="border-t border-white/10 p-4">
+            <div className="shrink-0 border-t border-white/10 p-4">
 
-              <Link
+              <a
                 href="/admin/login"
                 onClick={closeSidebar}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/60 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
+                className="flex min-h-[50px] items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/60 transition hover:bg-red-500/10 hover:text-red-400"
               >
                 <LogOut size={20} />
                 <span>Logout</span>
-              </Link>
+              </a>
 
             </div>
 
           </div>
         </aside>
 
-        {/* ===================================================== */}
-        {/* MAIN CONTENT */}
-        {/* ===================================================== */}
+        {/* =====================================================
+            MAIN CONTENT
+        ===================================================== */}
 
-        <main className="min-w-0 flex-1">
+        <main className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
 
-          {/* ================================================= */}
-          {/* MOBILE TOP BAR */}
-          {/* ================================================= */}
+          {/* =================================================
+              MOBILE TOP BAR
+          ================================================= */}
 
-          <header className="sticky top-0 z-[9997] flex h-16 items-center border-b border-slate-200 bg-white px-4 shadow-sm md:hidden">
+          <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-950 px-4 shadow-sm md:hidden">
 
-            {/* Hamburger */}
+            {/* HAMBURGER - LEFT */}
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950 text-white shadow-md transition-all duration-200 hover:bg-amber-500 hover:text-slate-950 active:scale-95"
+              onClick={openSidebar}
+              className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl bg-white text-[#0f172a] shadow-md transition hover:bg-amber-500 hover:text-[#0f172a] active:scale-95"
               aria-label="Open menu"
+              aria-expanded={sidebarOpen}
             >
               <Menu
                 size={26}
@@ -240,19 +302,29 @@ export default function AdminLayout({
               />
             </button>
 
-            {/* Logo */}
-            <div className="ml-3 flex items-center">
+            {/* ADMIN SITE - CENTER */}
+            <div className="absolute left-1/2 -translate-x-1/2">
+              <span className="whitespace-nowrap text-base font-black uppercase tracking-wide text-white">
+                ADMIN
+              </span>
+            </div>
+
+            {/* MOBILE LOGO - RIGHT */}
+            <div className="flex h-16 items-center">
               <img
                 src="/images/icon-removebg-preview.png"
                 alt="KVM Home Lift"
-                className="h-10 w-auto object-contain"
+                className="h-14 w-auto object-contain"
               />
             </div>
 
           </header>
 
-          {/* Page Content */}
-          <div>
+          {/* =================================================
+              PAGE CONTENT
+          ================================================= */}
+
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
             {children}
           </div>
 

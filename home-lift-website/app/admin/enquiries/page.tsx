@@ -1,165 +1,288 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Phone,
-  MessageCircle,
-  Mail,
   Search,
+  RefreshCw,
   ChevronDown,
-  ChevronUp,
+  Phone,
+  Mail,
+  MapPin,
+  CalendarDays,
+  MessageSquare,
   Printer,
   Share2,
   Trash2,
-  MapPin,
-  CalendarDays,
+  User,
   ClipboardList,
+  X,
+  Copy,
+  Send,
 } from "lucide-react";
+
+type EnquiryStatus = "New" | "Contacted" | "Site Visit";
 
 type Enquiry = {
   id: number;
   name: string;
   phone: string;
-  email: string;
-  address: string;
+  email?: string;
   requirement: string;
-  message: string;
+  address?: string;
+  message?: string;
   date: string;
-  status: "New" | "Contacted" | "Site Visit" | "Completed";
+  status: EnquiryStatus;
 };
 
-export default function Enquiries() {
+export default function EnquiriesPage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  /* =========================================================
-     LOAD ENQUIRIES
-  ========================================================= */
+  const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    const loadEnquiries = () => {
-      try {
-        const saved = localStorage.getItem("kvm-enquiries");
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | EnquiryStatus
+  >("All");
 
-        if (!saved) {
-          setEnquiries([]);
-          return;
-        }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-        const parsed: Enquiry[] = JSON.parse(saved);
+  // Share modal
+  const [shareEnquiryData, setShareEnquiryData] =
+    useState<Enquiry | null>(null);
 
-        /*
-          Make sure every enquiry has a date.
+  /*
+   * =========================================================
+   * LOAD ENQUIRIES
+   * =========================================================
+   */
 
-          New enquiries should already contain a date
-          from the Contact form.
+  const loadEnquiries = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-          Older enquiries without a date will use
-          "Date unavailable" in the UI.
-        */
-        setEnquiries(
-          parsed.map((enquiry) => ({
-            ...enquiry,
-            date: enquiry.date || "",
-          }))
-        );
-      } catch (error) {
-        console.error("Failed to load enquiries:", error);
-        setEnquiries([]);
+      const response = await fetch("/api/enquiries", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to load enquiries");
       }
-    };
 
-    // Initial load
-    loadEnquiries();
+      const data = await response.json();
 
-    // Listen for changes from another browser tab
-    const handleStorageChange = () => {
-      loadEnquiries();
-    };
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid enquiry data");
+      }
 
-    window.addEventListener("storage", handleStorageChange);
+      setEnquiries(data);
+    } catch (err) {
+      console.error("Load enquiries error:", err);
 
-    // Reload when returning to the page
-    const handleFocus = () => {
-      loadEnquiries();
-    };
-
-    window.addEventListener("focus", handleFocus);
-
-    return () => {
-      window.removeEventListener(
-        "storage",
-        handleStorageChange
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load enquiries."
       );
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-    };
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  /* =========================================================
-     SEARCH
-  ========================================================= */
+  /*
+   * =========================================================
+   * INITIAL LOAD
+   * =========================================================
+   */
 
-  const filteredEnquiries = useMemo(() => {
-    const query = search.toLowerCase().trim();
+  useEffect(() => {
+    loadEnquiries();
+  }, [loadEnquiries]);
 
-    if (!query) {
-      return enquiries;
-    }
+  /*
+   * =========================================================
+   * FILTER
+   * =========================================================
+   */
 
-    return enquiries.filter((enquiry) =>
-      [
-        enquiry.name,
-        enquiry.phone,
-        enquiry.email,
-        enquiry.address,
-        enquiry.requirement,
-        enquiry.message,
-        enquiry.date,
-        enquiry.status,
-      ]
-        .join(" ")
+  const filteredEnquiries = enquiries.filter((enquiry) => {
+    const searchValue = search.toLowerCase().trim();
+
+    const matchesSearch =
+      searchValue === "" ||
+      enquiry.name
         .toLowerCase()
-        .includes(query)
-    );
-  }, [enquiries, search]);
+        .includes(searchValue) ||
+      enquiry.phone
+        .toLowerCase()
+        .includes(searchValue) ||
+      (enquiry.email || "")
+        .toLowerCase()
+        .includes(searchValue) ||
+      enquiry.requirement
+        .toLowerCase()
+        .includes(searchValue) ||
+      (enquiry.address || "")
+        .toLowerCase()
+        .includes(searchValue);
 
-  /* =========================================================
-     DELETE
-  ========================================================= */
+    const matchesStatus =
+      statusFilter === "All" ||
+      enquiry.status === statusFilter;
 
-  const handleDelete = (id: number) => {
+    return matchesSearch && matchesStatus;
+  });
+
+  /*
+   * =========================================================
+   * DELETE
+   * =========================================================
+   */
+
+  const deleteEnquiry = async (id: number) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this enquiry?"
     );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+      return;
+    }
 
-    const updated = enquiries.filter(
-      (enquiry) => enquiry.id !== id
-    );
+    try {
+      const response = await fetch(
+        `/api/enquiries?id=${id}`,
+        {
+          method: "DELETE",
+        }
+      );
 
-    setEnquiries(updated);
+      if (!response.ok) {
+        throw new Error("Failed to delete enquiry");
+      }
 
-    localStorage.setItem(
-      "kvm-enquiries",
-      JSON.stringify(updated)
-    );
+      setEnquiries((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
 
-    if (expandedId === id) {
       setExpandedId(null);
+    } catch (err) {
+      console.error("Delete enquiry error:", err);
+
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to delete enquiry."
+      );
     }
   };
 
-  /* =========================================================
-     PRINT
-  ========================================================= */
+  /*
+   * =========================================================
+   * UPDATE STATUS
+   * =========================================================
+   */
 
-  const handlePrint = (enquiry: Enquiry) => {
+  const updateStatus = async (
+    id: number,
+    status: EnquiryStatus
+  ) => {
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id,
+          status,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update status");
+      }
+
+      setEnquiries((previous) =>
+        previous.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status,
+              }
+            : item
+        )
+      );
+    } catch (err) {
+      console.error("Status update error:", err);
+
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to update status."
+      );
+    }
+  };
+
+  /*
+   * =========================================================
+   * SAFE DATE
+   * =========================================================
+   */
+
+  const formatDate = (date: string) => {
+    if (!date) {
+      return "Date unavailable";
+    }
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return date;
+    }
+
+    return parsedDate.toLocaleString();
+  };
+
+  const formatDateOnly = (date: string) => {
+    if (!date) {
+      return "Date unavailable";
+    }
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return date;
+    }
+
+    return parsedDate.toLocaleDateString();
+  };
+
+  const formatTimeOnly = (date: string) => {
+    if (!date) {
+      return "";
+    }
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "";
+    }
+
+    return parsedDate.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  /*
+   * =========================================================
+   * PRINT
+   * =========================================================
+   */
+
+  const printEnquiry = (enquiry: Enquiry) => {
     const printWindow = window.open(
       "",
       "_blank",
@@ -168,777 +291,1276 @@ export default function Enquiries() {
 
     if (!printWindow) {
       alert(
-        "Please allow pop-ups to print the enquiry."
+        "Please allow popups to print the enquiry."
       );
+
       return;
     }
 
+    const date = formatDate(enquiry.date);
+
     printWindow.document.write(`
       <!DOCTYPE html>
+
       <html>
-        <head>
-          <title>KVM Home Lift - Enquiry</title>
 
-          <style>
+      <head>
+
+        <title>KVM Home Lift - Enquiry</title>
+
+        <style>
+
+          body {
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 40px;
+            color: #111827;
+          }
+
+          h1 {
+            margin-bottom: 5px;
+          }
+
+          .subtitle {
+            color: #64748b;
+            margin-bottom: 30px;
+          }
+
+          .row {
+            display: flex;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 12px 0;
+          }
+
+          .label {
+            width: 160px;
+            font-weight: bold;
+          }
+
+          .value {
+            flex: 1;
+          }
+
+          .status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: #fef3c7;
+            color: #92400e;
+          }
+
+          .message {
+            white-space: pre-wrap;
+            line-height: 1.6;
+          }
+
+          @media print {
             body {
-              font-family: Arial, sans-serif;
-              padding: 40px;
-              color: #0f172a;
-              line-height: 1.5;
+              padding: 20px;
             }
+          }
 
-            .header {
-              border-bottom: 2px solid #f59e0b;
-              padding-bottom: 20px;
-              margin-bottom: 30px;
-            }
+        </style>
 
-            h1 {
-              margin: 0;
-              font-size: 26px;
-            }
+      </head>
 
-            h2 {
-              margin-top: 30px;
-              font-size: 18px;
-            }
+      <body>
 
-            .label {
-              color: #64748b;
-              font-size: 13px;
-              margin-bottom: 5px;
-            }
+        <h1>KVM HOME LIFT</h1>
 
-            .value {
-              font-size: 15px;
-              margin-bottom: 18px;
-            }
+        <div class="subtitle">
+          Customer Enquiry
+        </div>
 
-            .status {
-              display: inline-block;
-              padding: 6px 12px;
-              border-radius: 20px;
-              background: #fef3c7;
-              color: #92400e;
-              font-size: 12px;
-              font-weight: bold;
-            }
-
-            .message {
-              background: #f8fafc;
-              padding: 18px;
-              border-radius: 10px;
-              line-height: 1.6;
-            }
-
-            .footer {
-              margin-top: 40px;
-              padding-top: 20px;
-              border-top: 1px solid #ddd;
-              color: #64748b;
-              font-size: 12px;
-            }
-          </style>
-        </head>
-
-        <body>
-
-          <div class="header">
-            <h1>KVM HOME LIFT</h1>
-            <p>Customer Enquiry Details</p>
+        <div class="row">
+          <div class="label">Customer</div>
+          <div class="value">
+            ${escapeHtml(enquiry.name)}
           </div>
+        </div>
 
-          <div>
+        <div class="row">
+          <div class="label">Phone</div>
+          <div class="value">
+            ${escapeHtml(enquiry.phone)}
+          </div>
+        </div>
 
-            <div class="label">Customer Name</div>
-            <div class="value">
-              ${enquiry.name}
-            </div>
+        <div class="row">
+          <div class="label">Email</div>
+          <div class="value">
+            ${escapeHtml(enquiry.email || "-")}
+          </div>
+        </div>
 
-            <div class="label">Phone</div>
-            <div class="value">
-              ${enquiry.phone}
-            </div>
+        <div class="row">
+          <div class="label">Requirement</div>
+          <div class="value">
+            ${escapeHtml(enquiry.requirement)}
+          </div>
+        </div>
 
-            <div class="label">Email</div>
-            <div class="value">
-              ${enquiry.email || "Not provided"}
-            </div>
+        <div class="row">
+          <div class="label">Address</div>
+          <div class="value">
+            ${escapeHtml(enquiry.address || "-")}
+          </div>
+        </div>
 
-            <div class="label">Address</div>
-            <div class="value">
-              ${enquiry.address || "Not provided"}
-            </div>
+        <div class="row">
+          <div class="label">Date</div>
+          <div class="value">
+            ${escapeHtml(date)}
+          </div>
+        </div>
 
-            <div class="label">Requirement</div>
-            <div class="value">
-              ${enquiry.requirement || "Not specified"}
-            </div>
+        <div class="row">
+          <div class="label">Status</div>
 
-            <div class="label">Enquiry Date</div>
-            <div class="value">
-              ${
-                enquiry.date ||
-                "Date unavailable"
-              }
-            </div>
+          <div class="value">
 
-            <div class="label">Status</div>
-
-            <div class="value">
-              <span class="status">
-                ${enquiry.status}
-              </span>
-            </div>
-
-            <h2>Customer Message</h2>
-
-            <div class="message">
-              ${
-                enquiry.message ||
-                "No additional message."
-              }
-            </div>
+            <span class="status">
+              ${escapeHtml(enquiry.status)}
+            </span>
 
           </div>
 
-          <div class="footer">
-            KVM Home Lift — Elevator Manufacturing & Engineering
-          </div>
+        </div>
 
-          <script>
-            window.onload = function () {
-              window.print();
-            };
-          </script>
+        <div style="margin-top:25px;">
 
-        </body>
+          <strong>Message</strong>
+
+          <p class="message">
+            ${escapeHtml(
+              enquiry.message || "-"
+            )}
+          </p>
+
+        </div>
+
+      </body>
+
       </html>
     `);
 
     printWindow.document.close();
+
+    printWindow.focus();
+
+    setTimeout(() => {
+      printWindow.print();
+    }, 300);
   };
 
-  /* =========================================================
-     SHARE
-  ========================================================= */
+  /*
+   * =========================================================
+   * SHARE TEXT
+   * =========================================================
+   */
 
-  const handleShare = async (enquiry: Enquiry) => {
-    const shareText = `
+  const getShareText = (enquiry: Enquiry) => {
+    return `
 KVM HOME LIFT - Customer Enquiry
 
-Name: ${enquiry.name}
+Customer: ${enquiry.name}
 Phone: ${enquiry.phone}
 Email: ${enquiry.email || "Not provided"}
+Requirement: ${enquiry.requirement || "Not specified"}
 Address: ${enquiry.address || "Not provided"}
-Requirement: ${
-      enquiry.requirement || "Not specified"
-    }
-Date: ${enquiry.date || "Date unavailable"}
+Date: ${formatDate(enquiry.date)}
 Status: ${enquiry.status}
 
 Message:
 ${enquiry.message || "No additional message."}
     `.trim();
+  };
 
-    // Native device/browser share
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `KVM Enquiry - ${enquiry.name}`,
-          text: shareText,
-        });
+  /*
+   * =========================================================
+   * OPEN SHARE MODAL
+   * =========================================================
+   */
 
-        return;
-      } catch {
-        return;
-      }
+  const handleShare = (enquiry: Enquiry) => {
+    setShareEnquiryData(enquiry);
+  };
+
+  /*
+   * =========================================================
+   * WHATSAPP
+   * =========================================================
+   */
+
+  const shareWhatsApp = () => {
+    if (!shareEnquiryData) {
+      return;
     }
 
-    // Clipboard fallback
-    try {
-      await navigator.clipboard.writeText(
-        shareText
+    const text = getShareText(
+      shareEnquiryData
+    );
+
+    const url =
+      `https://wa.me/?text=${encodeURIComponent(
+        text
+      )}`;
+
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  /*
+   * =========================================================
+   * TELEGRAM
+   * =========================================================
+   */
+
+  const shareTelegram = () => {
+    if (!shareEnquiryData) {
+      return;
+    }
+
+    const text = getShareText(
+      shareEnquiryData
+    );
+
+    const url =
+      `https://t.me/share/url?text=${encodeURIComponent(
+        text
+      )}`;
+
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  /*
+   * =========================================================
+   * EMAIL
+   * =========================================================
+   */
+
+  const shareEmail = () => {
+    if (!shareEnquiryData) {
+      return;
+    }
+
+    const text = getShareText(
+      shareEnquiryData
+    );
+
+    const subject =
+      `KVM Home Lift Enquiry - ${shareEnquiryData.name}`;
+
+    const url =
+      `mailto:?subject=${encodeURIComponent(
+        subject
+      )}&body=${encodeURIComponent(text)}`;
+
+    window.location.href = url;
+  };
+
+  /*
+   * =========================================================
+   * NATIVE SHARE
+   * =========================================================
+   */
+
+  const nativeShare = async () => {
+    if (!shareEnquiryData) {
+      return;
+    }
+
+    if (
+      typeof navigator === "undefined" ||
+      typeof navigator.share !== "function"
+    ) {
+      alert(
+        "Native sharing is not supported on this device."
       );
 
-      alert(
-        "Enquiry details copied. You can paste them into WhatsApp, Email, Messages, etc."
+      return;
+    }
+
+    try {
+      const text = getShareText(
+        shareEnquiryData
       );
-    } catch {
-      alert(
-        "Sharing is not supported on this browser."
+
+      await navigator.share({
+        title: `KVM Home Lift - ${shareEnquiryData.name}`,
+        text,
+      });
+
+      setShareEnquiryData(null);
+    } catch (err) {
+      console.log(
+        "Native share cancelled:",
+        err
       );
     }
   };
 
-  /* =========================================================
-     PHONE
-  ========================================================= */
+  /*
+   * =========================================================
+   * COPY
+   * =========================================================
+   */
+
+  const copyShareText = async () => {
+    if (!shareEnquiryData) {
+      return;
+    }
+
+    const text = getShareText(
+      shareEnquiryData
+    );
+
+    try {
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText ===
+          "function"
+      ) {
+        await navigator.clipboard.writeText(
+          text
+        );
+
+        alert(
+          "Enquiry details copied successfully."
+        );
+
+        return;
+      }
+
+      // Fallback for browsers without Clipboard API
+      const textarea =
+        document.createElement("textarea");
+
+      textarea.value = text;
+
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      textarea.style.top = "0";
+
+      document.body.appendChild(textarea);
+
+      textarea.focus();
+      textarea.select();
+
+      const copied =
+        document.execCommand("copy");
+
+      document.body.removeChild(textarea);
+
+      if (copied) {
+        alert(
+          "Enquiry details copied successfully."
+        );
+      } else {
+        alert(
+          "Unable to copy enquiry details."
+        );
+      }
+    } catch (err) {
+      console.error(
+        "Copy error:",
+        err
+      );
+
+      alert(
+        "Unable to copy enquiry details."
+      );
+    }
+  };
+
+  /*
+   * =========================================================
+   * CLOSE SHARE MODAL
+   * =========================================================
+   */
+
+  const closeShare = () => {
+    setShareEnquiryData(null);
+  };
+
+  /*
+   * =========================================================
+   * STATUS STYLE
+   * =========================================================
+   */
+
+  const getStatusClass = (
+    status: EnquiryStatus
+  ) => {
+    if (status === "New") {
+      return "bg-blue-100 text-blue-700";
+    }
+
+    if (status === "Contacted") {
+      return "bg-amber-100 text-amber-700";
+    }
+
+    return "bg-green-100 text-green-700";
+  };
+
+  /*
+   * =========================================================
+   * PHONE
+   * =========================================================
+   */
 
   const cleanPhone = (phone: string) =>
     phone.replace(/\D/g, "");
 
-  /* =========================================================
-     DATE
-  ========================================================= */
-
-  const displayDate = (date: string) => {
-    if (!date) {
-      return "Date unavailable";
-    }
-
-    return date;
-  };
-
-  /* =========================================================
-     UI
-  ========================================================= */
+  /*
+   * =========================================================
+   * UI
+   * =========================================================
+   */
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-full bg-slate-100">
 
-      {/* Header */}
-      <header className="border-b bg-white px-6 py-5 md:px-10">
+      {/* ================================================= */}
+      {/* HEADER */}
+      {/* ================================================= */}
 
-        <p className="text-sm text-slate-500">
-          Customer Management
-        </p>
+      <header className="border-b border-slate-200 bg-white px-5 py-5 shadow-sm sm:px-6 md:px-10">
 
-        <h1 className="mt-1 text-2xl font-bold text-slate-950">
-          Enquiries
-        </h1>
-
-      </header>
-
-      <div className="p-6 md:p-10">
-
-        {/* =================================================
-            TOP SECTION
-        ================================================= */}
-
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+        <div className="flex items-center justify-between gap-4">
 
           <div>
 
-            <h2 className="text-xl font-bold text-slate-950">
-              Customer Enquiries
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Enquiries submitted through your website.
+            <p className="text-sm font-medium text-slate-500">
+              Customer Management
             </p>
 
+            <h1 className="mt-1 text-2xl font-bold text-slate-950">
+              Enquiries
+            </h1>
+
           </div>
 
-          <div className="w-fit rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
-            {enquiries.length}{" "}
-            {enquiries.length === 1
-              ? "Enquiry"
-              : "Enquiries"}
-          </div>
+          <button
+            type="button"
+            onClick={loadEnquiries}
+            disabled={loading}
+            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+
+            <RefreshCw
+              size={16}
+              className={
+                loading
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+
+            <span className="hidden sm:inline">
+              Refresh
+            </span>
+
+          </button>
 
         </div>
 
-        {/* =================================================
-            SEARCH
-        ================================================= */}
+      </header>
 
-        <div className="relative mt-7 max-w-md">
+      {/* ================================================= */}
+      {/* CONTENT */}
+      {/* ================================================= */}
 
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-          />
+      <div className="p-5 sm:p-6 md:p-10">
 
-          <input
-            type="search"
-            value={search}
-            onChange={(e) =>
-              setSearch(e.target.value)
-            }
-            placeholder="Search name, phone, email..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/10"
-          />
+        {/* ================================================= */}
+        {/* SEARCH + FILTER */}
+        {/* ================================================= */}
 
-        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
 
-        {/* =================================================
-            EMPTY STATE
-        ================================================= */}
+          <div className="flex flex-col gap-3 md:flex-row">
 
-        {enquiries.length === 0 && (
-          <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white py-20 text-center">
+            {/* Search */}
 
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
-              <ClipboardList
-                size={28}
-                className="text-amber-600"
+            <div className="relative flex-1">
+
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
               />
+
+              <input
+                type="text"
+                value={search}
+                onChange={(e) =>
+                  setSearch(e.target.value)
+                }
+                placeholder="Search customer, phone, email..."
+                className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              />
+
             </div>
 
-            <h3 className="mt-5 text-xl font-bold text-slate-950">
-              No enquiries yet
-            </h3>
+            {/* Status */}
 
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              When someone submits the contact form
-              on your website, their enquiry will
-              appear here automatically.
-            </p>
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as
+                    | "All"
+                    | EnquiryStatus
+                )
+              }
+              className="min-h-[46px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium outline-none focus:border-amber-500"
+            >
 
+              <option value="All">
+                All Status
+              </option>
+
+              <option value="New">
+                New
+              </option>
+
+              <option value="Contacted">
+                Contacted
+              </option>
+
+              <option value="Site Visit">
+                Site Visit
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        {/* ================================================= */}
+        {/* ERROR */}
+        {/* ================================================= */}
+
+        {error && (
+          <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
+            {error}
           </div>
         )}
 
-        {/* =================================================
-            NO SEARCH RESULTS
-        ================================================= */}
+        {/* ================================================= */}
+        {/* LOADING */}
+        {/* ================================================= */}
 
-        {enquiries.length > 0 &&
-          filteredEnquiries.length === 0 && (
-            <div className="mt-8 rounded-2xl border bg-white py-14 text-center">
+        {loading ? (
 
-              <Search
-                size={28}
-                className="mx-auto text-slate-300"
-              />
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-20 text-center shadow-sm">
 
-              <h3 className="mt-4 font-bold">
-                No enquiries found
-              </h3>
+            <RefreshCw
+              size={32}
+              className="mx-auto animate-spin text-amber-500"
+            />
 
-              <p className="mt-1 text-sm text-slate-500">
-                Try searching with another name,
-                phone number or email.
-              </p>
+            <p className="mt-4 text-sm text-slate-500">
+              Loading enquiries...
+            </p>
 
-            </div>
-          )}
+          </div>
 
-        {/* =================================================
-            ENQUIRIES
-        ================================================= */}
+        ) : filteredEnquiries.length === 0 ? (
 
-        <div className="mt-8 space-y-4">
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-20 text-center shadow-sm">
 
-          {filteredEnquiries.map((enquiry) => {
+            <MessageSquare
+              size={40}
+              className="mx-auto text-slate-300"
+            />
 
-            const isExpanded =
-              expandedId === enquiry.id;
+            <h2 className="mt-4 text-lg font-bold text-slate-950">
+              No enquiries found
+            </h2>
 
-            return (
-              <div
-                key={enquiry.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-              >
+            <p className="mt-1 text-sm text-slate-500">
+              Customer enquiries will appear here.
+            </p>
 
-                {/* =================================================
-                    MAIN ROW
-                ================================================= */}
+          </div>
 
-                <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:px-6">
+        ) : (
 
-                  {/* Customer */}
+          /* ================================================= */
+          /* ENQUIRY LIST */
+          /* ================================================= */
 
-                  <button
-                    onClick={() =>
-                      setExpandedId(
-                        isExpanded
-                          ? null
-                          : enquiry.id
-                      )
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-4 text-left"
+          <div className="mt-6 space-y-4">
+
+            {filteredEnquiries
+              .slice()
+              .reverse()
+              .map((enquiry) => {
+
+                const isExpanded =
+                  expandedId === enquiry.id;
+
+                return (
+
+                  <div
+                    key={enquiry.id}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
                   >
 
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-700">
-                      {enquiry.name
-                        ?.charAt(0)
-                        .toUpperCase() || "?"}
-                    </div>
+                    {/* ================================================= */}
+                    {/* ENQUIRY BAR */}
+                    {/* ================================================= */}
 
-                    <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedId(
+                          isExpanded
+                            ? null
+                            : enquiry.id
+                        )
+                      }
+                      className="flex min-h-[76px] w-full items-center gap-4 px-4 py-4 text-left transition hover:bg-slate-50 sm:px-6"
+                    >
 
-                      <div className="flex items-center gap-2">
+                      {/* Avatar */}
 
-                        <h3 className="truncate font-bold text-slate-950">
-                          {enquiry.name ||
-                            "Unknown Customer"}
-                        </h3>
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
 
-                        {isExpanded ? (
-                          <ChevronUp
-                            size={18}
-                            className="shrink-0 text-slate-400"
-                          />
-                        ) : (
-                          <ChevronDown
-                            size={18}
-                            className="shrink-0 text-slate-400"
-                          />
-                        )}
+                        <User size={20} />
 
                       </div>
 
-                      <p className="mt-1 truncate text-sm text-slate-500">
-                        {enquiry.requirement ||
-                          "General enquiry"}
-                      </p>
+                      {/* Main Info */}
 
-                    </div>
+                      <div className="min-w-0 flex-1">
 
-                  </button>
+                        <div className="flex flex-wrap items-center gap-2">
 
-                  {/* =================================================
-                      DATE
-                  ================================================= */}
+                          <h2 className="truncate font-bold text-slate-950">
+                            {enquiry.name}
+                          </h2>
 
-                  <div className="flex shrink-0 items-center gap-2 text-sm text-slate-500">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${getStatusClass(
+                              enquiry.status
+                            )}`}
+                          >
+                            {enquiry.status}
+                          </span>
 
-                    <CalendarDays
-                      size={16}
-                      className="shrink-0 text-amber-500"
-                    />
+                        </div>
 
-                    <span>
-                      {displayDate(enquiry.date)}
-                    </span>
+                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
 
-                  </div>
+                          <span>
+                            {enquiry.phone}
+                          </span>
 
-                  {/* =================================================
-                      STATUS
-                  ================================================= */}
+                          <span>
+                            {enquiry.requirement}
+                          </span>
 
-                  <span
-                    className={`w-fit shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                      enquiry.status === "New"
-                        ? "bg-blue-100 text-blue-700"
-                        : enquiry.status ===
-                            "Contacted"
-                          ? "bg-amber-100 text-amber-700"
-                          : enquiry.status ===
-                              "Site Visit"
-                            ? "bg-purple-100 text-purple-700"
-                            : "bg-green-100 text-green-700"
-                    }`}
-                  >
-                    {enquiry.status}
-                  </span>
+                        </div>
 
-                  {/* =================================================
-                      QUICK ACTIONS
-                  ================================================= */}
+                      </div>
 
-                  <div className="flex gap-2">
+                      {/* Date */}
 
-                    {/* Call */}
+                      <div className="hidden text-right sm:block">
 
-                    <a
-                      href={`tel:+91${cleanPhone(
-                        enquiry.phone
-                      )}`}
-                      className="rounded-lg bg-slate-100 p-2.5 text-slate-700 transition hover:bg-slate-200"
-                      title="Call"
-                    >
-                      <Phone size={17} />
-                    </a>
+                        <p className="text-xs text-slate-400">
+                          {formatDateOnly(
+                            enquiry.date
+                          )}
+                        </p>
 
-                    {/* WhatsApp */}
+                        <p className="mt-1 text-xs text-slate-400">
+                          {formatTimeOnly(
+                            enquiry.date
+                          )}
+                        </p>
 
-                    <a
-                      href={`https://wa.me/91${cleanPhone(
-                        enquiry.phone
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-lg bg-green-50 p-2.5 text-green-600 transition hover:bg-green-100"
-                      title="WhatsApp"
-                    >
-                      <MessageCircle size={17} />
-                    </a>
+                      </div>
 
-                    {/* Email */}
+                      {/* Arrow */}
 
-                    {enquiry.email && (
-                      <a
-                        href={`mailto:${enquiry.email}`}
-                        className="rounded-lg bg-blue-50 p-2.5 text-blue-600 transition hover:bg-blue-100"
-                        title="Email"
-                      >
-                        <Mail size={17} />
-                      </a>
-                    )}
+                      <ChevronDown
+                        size={20}
+                        className={`shrink-0 text-slate-400 transition-transform duration-300 ${
+                          isExpanded
+                            ? "rotate-180"
+                            : ""
+                        }`}
+                      />
 
-                  </div>
+                    </button>
 
-                </div>
+                    {/* ================================================= */}
+                    {/* DETAILS */}
+                    {/* ================================================= */}
 
-                {/* =================================================
-                    EXPANDED DETAILS
-                ================================================= */}
+                    {isExpanded && (
 
-                {isExpanded && (
-                  <div className="border-t bg-slate-50 px-5 py-6 md:px-8">
+                      <div className="border-t border-slate-200 bg-slate-50 p-4 sm:p-6">
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                        {/* Information Grid */}
 
-                      {/* =================================================
-                          CUSTOMER DETAILS
-                      ================================================= */}
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                      <div className="rounded-2xl border bg-white p-6">
+                          {/* Customer */}
 
-                        <h3 className="font-bold text-slate-950">
-                          Customer Details
-                        </h3>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                        <div className="mt-5 space-y-5">
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
 
-                          {/* Name */}
+                              <User size={15} />
 
-                          <div>
+                              Customer
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                              Full Name
-                            </p>
+                            </div>
 
-                            <p className="mt-1 font-semibold text-slate-900">
-                              {enquiry.name ||
-                                "Not provided"}
+                            <p className="mt-2 font-semibold text-slate-950">
+                              {enquiry.name}
                             </p>
 
                           </div>
 
                           {/* Phone */}
 
-                          <div>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+
+                              <Phone size={15} />
+
                               Phone
-                            </p>
+
+                            </div>
 
                             <a
-                              href={`tel:+91${cleanPhone(
+                              href={`tel:${cleanPhone(
                                 enquiry.phone
                               )}`}
-                              className="mt-1 block font-semibold text-slate-900 hover:text-amber-600"
+                              className="mt-2 block font-semibold text-slate-950 hover:text-amber-600"
                             >
-                              {enquiry.phone ||
-                                "Not provided"}
+                              {enquiry.phone}
                             </a>
 
                           </div>
 
                           {/* Email */}
 
-                          <div>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+
+                              <Mail size={15} />
+
                               Email
-                            </p>
+
+                            </div>
 
                             {enquiry.email ? (
+
                               <a
                                 href={`mailto:${enquiry.email}`}
-                                className="mt-1 block break-all font-semibold text-slate-900 hover:text-amber-600"
+                                className="mt-2 block break-all font-semibold text-slate-950 hover:text-amber-600"
                               >
                                 {enquiry.email}
                               </a>
+
                             ) : (
-                              <p className="mt-1 text-slate-400">
-                                Not provided
+
+                              <p className="mt-2 font-semibold text-slate-950">
+                                -
                               </p>
+
                             )}
 
                           </div>
 
-                          {/* Address */}
+                          {/* Requirement */}
 
-                          <div>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                              Address
-                            </p>
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
 
-                            <div className="mt-1 flex gap-2">
+                              <ClipboardList size={15} />
 
-                              <MapPin
-                                size={17}
-                                className="mt-0.5 shrink-0 text-amber-500"
-                              />
-
-                              <p className="font-semibold text-slate-900">
-                                {enquiry.address ||
-                                  "Not provided"}
-                              </p>
+                              Requirement
 
                             </div>
 
-                          </div>
-
-                        </div>
-
-                      </div>
-
-                      {/* =================================================
-                          ENQUIRY DETAILS
-                      ================================================= */}
-
-                      <div className="rounded-2xl border bg-white p-6">
-
-                        <h3 className="font-bold text-slate-950">
-                          Enquiry Details
-                        </h3>
-
-                        <div className="mt-5 space-y-5">
-
-                          {/* Requirement */}
-
-                          <div>
-
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                              Requirement
-                            </p>
-
-                            <p className="mt-1 font-semibold text-amber-600">
-                              {enquiry.requirement ||
-                                "Not specified"}
+                            <p className="mt-2 font-semibold text-slate-950">
+                              {enquiry.requirement}
                             </p>
 
                           </div>
 
                           {/* Date */}
 
-                          <div>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                              Enquiry Date
-                            </p>
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
 
-                            <div className="mt-1 flex items-center gap-2">
+                              <CalendarDays size={15} />
 
-                              <CalendarDays
-                                size={16}
-                                className="text-amber-500"
-                              />
-
-                              <p className="font-semibold text-slate-900">
-                                {displayDate(
-                                  enquiry.date
-                                )}
-                              </p>
+                              Submitted
 
                             </div>
+
+                            <p className="mt-2 font-semibold text-slate-950">
+                              {formatDate(
+                                enquiry.date
+                              )}
+                            </p>
 
                           </div>
 
                           {/* Status */}
 
-                          <div>
+                          <div className="rounded-xl bg-white p-4 shadow-sm">
 
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                               Status
-                            </p>
-
-                            <span className="mt-1 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                              {enquiry.status}
-                            </span>
-
-                          </div>
-
-                          {/* Message */}
-
-                          <div>
-
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                              Customer Message
-                            </p>
-
-                            <div className="mt-2 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-                              {enquiry.message ||
-                                "No additional message provided."}
                             </div>
+
+                            <select
+                              value={
+                                enquiry.status
+                              }
+                              onChange={(e) =>
+                                updateStatus(
+                                  enquiry.id,
+                                  e.target
+                                    .value as EnquiryStatus
+                                )
+                              }
+                              className="mt-2 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                            >
+
+                              <option value="New">
+                                New
+                              </option>
+
+                              <option value="Contacted">
+                                Contacted
+                              </option>
+
+                              <option value="Site Visit">
+                                Site Visit
+                              </option>
+
+                            </select>
 
                           </div>
 
                         </div>
 
-                      </div>
+                        {/* Address */}
 
-                    </div>
+                        <div className="mt-4 rounded-xl bg-white p-4 shadow-sm">
 
-                    {/* =================================================
-                        BOTTOM ACTIONS
-                    ================================================= */}
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
 
-                    <div className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center">
+                            <MapPin size={15} />
 
-                      <p className="text-xs text-slate-400">
+                            Address
 
-                        Enquiry received on{" "}
+                          </div>
 
-                        <span className="font-semibold text-slate-500">
-                          {displayDate(
-                            enquiry.date
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                            {enquiry.address || "-"}
+                          </p>
+
+                        </div>
+
+                        {/* Message */}
+
+                        <div className="mt-4 rounded-xl bg-white p-4 shadow-sm">
+
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+
+                            <MessageSquare size={15} />
+
+                            Message
+
+                          </div>
+
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                            {enquiry.message || "-"}
+                          </p>
+
+                        </div>
+
+                        {/* ================================================= */}
+                        {/* ACTIONS */}
+                        {/* ================================================= */}
+
+                        <div className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap">
+
+                          {/* Call */}
+
+                          <a
+                            href={`tel:${cleanPhone(
+                              enquiry.phone
+                            )}`}
+                            className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-amber-500 hover:text-slate-950"
+                          >
+
+                            <Phone size={17} />
+
+                            <span>
+                              Call
+                            </span>
+
+                          </a>
+
+                          {/* Email */}
+
+                          {enquiry.email && (
+
+                            <a
+                              href={`mailto:${enquiry.email}`}
+                              className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+
+                              <Mail size={17} />
+
+                              <span>
+                                Email
+                              </span>
+
+                            </a>
+
                           )}
-                        </span>
 
-                      </p>
+                          {/* Print */}
 
-                      <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printEnquiry(
+                                enquiry
+                              )
+                            }
+                            className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                          >
 
-                        {/* Print */}
+                            <Printer size={17} />
 
-                        <button
-                          onClick={() =>
-                            handlePrint(enquiry)
-                          }
-                          className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200"
-                        >
-                          <Printer size={16} />
-                          Print
-                        </button>
+                            <span>
+                              Print
+                            </span>
 
-                        {/* Share */}
+                          </button>
 
-                        <button
-                          onClick={() =>
-                            handleShare(enquiry)
-                          }
-                          className="inline-flex items-center gap-2 rounded-lg bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
-                        >
-                          <Share2 size={16} />
-                          Share
-                        </button>
+                          {/* Share */}
 
-                        {/* Delete */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleShare(
+                                enquiry
+                              )
+                            }
+                            className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                          >
 
-                        <button
-                          onClick={() =>
-                            handleDelete(
-                              enquiry.id
-                            )
-                          }
-                          className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-                        >
-                          <Trash2 size={16} />
-                          Delete
-                        </button>
+                            <Share2 size={17} />
+
+                            <span>
+                              Share
+                            </span>
+
+                          </button>
+
+                          {/* Delete */}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              deleteEnquiry(
+                                enquiry.id
+                              )
+                            }
+                            className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                          >
+
+                            <Trash2 size={17} />
+
+                            <span>
+                              Delete
+                            </span>
+
+                          </button>
+
+                        </div>
 
                       </div>
 
-                    </div>
+                    )}
 
                   </div>
-                )}
+
+                );
+              })}
+
+          </div>
+
+        )}
+
+      </div>
+
+      {/* ===================================================== */}
+      {/* SHARE MODAL */}
+      {/* ===================================================== */}
+
+      {shareEnquiryData && (
+
+        <div
+          className="fixed inset-0 z-[99999] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={closeShare}
+        >
+
+          <div
+            className="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            onClick={(e) =>
+              e.stopPropagation()
+            }
+          >
+
+            {/* Modal Header */}
+
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-5 sm:px-6">
+
+              <div>
+
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">
+                  KVM HOME LIFT
+                </p>
+
+                <h2 className="mt-1 text-lg font-bold text-slate-950">
+                  Share Enquiry
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  {shareEnquiryData.name}
+                </p>
 
               </div>
-            );
-          })}
+
+              <button
+                type="button"
+                onClick={closeShare}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95"
+                aria-label="Close share menu"
+              >
+
+                <X size={20} />
+
+              </button>
+
+            </div>
+
+            {/* Share Options */}
+
+            <div className="space-y-3 p-5 sm:p-6">
+
+              {/* WhatsApp */}
+
+              <button
+                type="button"
+                onClick={shareWhatsApp}
+                className="flex min-h-[58px] w-full items-center gap-4 rounded-2xl bg-green-50 px-4 text-left transition hover:bg-green-100 active:scale-[0.99]"
+              >
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-500 text-white">
+
+                  <Send size={20} />
+
+                </div>
+
+                <div>
+
+                  <p className="font-bold text-slate-950">
+                    WhatsApp
+                  </p>
+
+                  <p className="text-xs text-slate-500">
+                    Send enquiry details on WhatsApp
+                  </p>
+
+                </div>
+
+              </button>
+
+              {/* Email */}
+
+              <button
+                type="button"
+                onClick={shareEmail}
+                className="flex min-h-[58px] w-full items-center gap-4 rounded-2xl bg-blue-50 px-4 text-left transition hover:bg-blue-100 active:scale-[0.99]"
+              >
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white">
+
+                  <Mail size={20} />
+
+                </div>
+
+                <div>
+
+                  <p className="font-bold text-slate-950">
+                    Email
+                  </p>
+
+                  <p className="text-xs text-slate-500">
+                    Share enquiry through email
+                  </p>
+
+                </div>
+
+              </button>
+
+              {/* Telegram */}
+
+              <button
+                type="button"
+                onClick={shareTelegram}
+                className="flex min-h-[58px] w-full items-center gap-4 rounded-2xl bg-sky-50 px-4 text-left transition hover:bg-sky-100 active:scale-[0.99]"
+              >
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-white">
+
+                  <Send size={20} />
+
+                </div>
+
+                <div>
+
+                  <p className="font-bold text-slate-950">
+                    Telegram
+                  </p>
+
+                  <p className="text-xs text-slate-500">
+                    Send enquiry through Telegram
+                  </p>
+
+                </div>
+
+              </button>
+
+              {/* Native Share */}
+
+              {typeof navigator !==
+                "undefined" &&
+                typeof navigator.share ===
+                  "function" && (
+
+                <button
+                  type="button"
+                  onClick={nativeShare}
+                  className="flex min-h-[58px] w-full items-center gap-4 rounded-2xl bg-amber-50 px-4 text-left transition hover:bg-amber-100 active:scale-[0.99]"
+                >
+
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+
+                    <Share2 size={20} />
+
+                  </div>
+
+                  <div>
+
+                    <p className="font-bold text-slate-950">
+                      More Apps
+                    </p>
+
+                    <p className="text-xs text-slate-500">
+                      Use your device's share menu
+                    </p>
+
+                  </div>
+
+                </button>
+
+              )}
+
+              {/* Copy */}
+
+              <button
+                type="button"
+                onClick={copyShareText}
+                className="flex min-h-[58px] w-full items-center gap-4 rounded-2xl bg-slate-50 px-4 text-left transition hover:bg-slate-100 active:scale-[0.99]"
+              >
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
+
+                  <Copy size={20} />
+
+                </div>
+
+                <div>
+
+                  <p className="font-bold text-slate-950">
+                    Copy Details
+                  </p>
+
+                  <p className="text-xs text-slate-500">
+                    Copy complete enquiry information
+                  </p>
+
+                </div>
+
+              </button>
+
+            </div>
+
+            {/* Cancel */}
+
+            <div className="border-t border-slate-200 p-5 sm:p-6">
+
+              <button
+                type="button"
+                onClick={closeShare}
+                className="min-h-[48px] w-full rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.99]"
+              >
+                Cancel
+              </button>
+
+            </div>
+
+          </div>
 
         </div>
 
-      </div>
+      )}
+
     </div>
   );
+}
+
+/*
+ * =========================================================
+ * ESCAPE HTML FOR PRINT WINDOW
+ * =========================================================
+ */
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
