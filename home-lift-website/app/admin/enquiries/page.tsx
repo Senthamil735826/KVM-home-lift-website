@@ -20,18 +20,23 @@ import {
   Send,
 } from "lucide-react";
 
-type EnquiryStatus = "New" | "Contacted" | "Site Visit";
+type EnquiryStatus =
+  | "New"
+  | "Contacted"
+  | "Site Visit"
+  | "Completed";
 
 type Enquiry = {
   id: number;
   name: string;
   phone: string;
-  email?: string;
+  email: string;
+  address: string;
   requirement: string;
-  address?: string;
-  message?: string;
-  date: string;
+  message: string;
   status: EnquiryStatus;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export default function EnquiriesPage() {
@@ -77,7 +82,13 @@ export default function EnquiriesPage() {
         throw new Error("Invalid enquiry data");
       }
 
-      setEnquiries(data);
+      setEnquiries(
+        data.sort(
+          (a: Enquiry, b: Enquiry) =>
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime()
+        ) 
+      );
     } catch (err) {
       console.error("Load enquiries error:", err);
 
@@ -107,34 +118,35 @@ export default function EnquiriesPage() {
    * =========================================================
    */
 
-  const filteredEnquiries = enquiries.filter((enquiry) => {
-    const searchValue = search.toLowerCase().trim();
+    const filteredEnquiries = enquiries
+      .filter((enquiry) => {
+        const searchValue = search.toLowerCase().trim();
 
-    const matchesSearch =
-      searchValue === "" ||
-      enquiry.name
-        .toLowerCase()
-        .includes(searchValue) ||
-      enquiry.phone
-        .toLowerCase()
-        .includes(searchValue) ||
-      (enquiry.email || "")
-        .toLowerCase()
-        .includes(searchValue) ||
-      enquiry.requirement
-        .toLowerCase()
-        .includes(searchValue) ||
-      (enquiry.address || "")
-        .toLowerCase()
-        .includes(searchValue);
+        const matchesSearch =
+          searchValue === "" ||
+          enquiry.name.toLowerCase().includes(searchValue) ||
+          enquiry.phone.toLowerCase().includes(searchValue) ||
+          (enquiry.email || "")
+            .toLowerCase()
+            .includes(searchValue) ||
+          enquiry.requirement
+            .toLowerCase()
+            .includes(searchValue) ||
+          (enquiry.address || "")
+            .toLowerCase()
+            .includes(searchValue);
 
-    const matchesStatus =
-      statusFilter === "All" ||
-      enquiry.status === statusFilter;
+        const matchesStatus =
+          statusFilter === "All" ||
+          enquiry.status === statusFilter;
 
-    return matchesSearch && matchesStatus;
-  });
-
+        return matchesSearch && matchesStatus;
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() -
+          new Date(a.createdAt).getTime()
+     );
   /*
    * =========================================================
    * DELETE
@@ -297,7 +309,7 @@ export default function EnquiriesPage() {
       return;
     }
 
-    const date = formatDate(enquiry.date);
+    const date = formatDate(enquiry.createdAt);
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -467,7 +479,7 @@ Phone: ${enquiry.phone}
 Email: ${enquiry.email || "Not provided"}
 Requirement: ${enquiry.requirement || "Not specified"}
 Address: ${enquiry.address || "Not provided"}
-Date: ${formatDate(enquiry.date)}
+Date: ${formatDate(enquiry.createdAt)}
 Status: ${enquiry.status}
 
 Message:
@@ -901,10 +913,7 @@ ${enquiry.message || "No additional message."}
 
           <div className="mt-6 space-y-4">
 
-            {filteredEnquiries
-              .slice()
-              .reverse()
-              .map((enquiry) => {
+            {filteredEnquiries.map((enquiry) => {
 
                 const isExpanded =
                   expandedId === enquiry.id;
@@ -980,13 +989,13 @@ ${enquiry.message || "No additional message."}
 
                         <p className="text-xs text-slate-400">
                           {formatDateOnly(
-                            enquiry.date
+                            enquiry.createdAt
                           )}
                         </p>
 
                         <p className="mt-1 text-xs text-slate-400">
                           {formatTimeOnly(
-                            enquiry.date
+                            enquiry.createdAt
                           )}
                         </p>
 
@@ -1121,7 +1130,7 @@ ${enquiry.message || "No additional message."}
 
                             <p className="mt-2 font-semibold text-slate-950">
                               {formatDate(
-                                enquiry.date
+                                enquiry.createdAt
                               )}
                             </p>
 

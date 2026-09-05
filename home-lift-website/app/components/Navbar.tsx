@@ -36,9 +36,9 @@ export default function Navbar() {
           className="flex shrink-0 items-center"
         >
           <img
-            src="/images/icon-removebg-preview.png"
+            src="/images/Company og img.jpeg"
             alt="KVM Home Lift"
-            className="h-14 w-auto object-contain"
+            className="h-14 w-14 rounded-full border-2 border-white object-contain"
           />
         </a>
 
@@ -69,7 +69,10 @@ export default function Navbar() {
           className="hidden items-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-semibold text-black transition-all duration-200 hover:bg-amber-400 lg:flex"
         >
           <Phone size={16} />
-          <span>Free Consultation</span>
+
+          <span>
+            Free Consultation
+          </span>
         </a>
 
         {/* ===================================================
@@ -111,9 +114,9 @@ export default function Navbar() {
 
           <nav className="mx-auto flex max-w-7xl flex-col px-5 pb-5">
 
-            {/* -------------------------------------------------
+            {/* =================================================
                 MOBILE NAV LINKS
-            -------------------------------------------------- */}
+            ================================================== */}
 
             {navItems.map((item) => (
               <a
@@ -126,9 +129,9 @@ export default function Navbar() {
               </a>
             ))}
 
-            {/* -------------------------------------------------
+            {/* =================================================
                 MOBILE CONSULTATION BUTTON
-            -------------------------------------------------- */}
+            ================================================== */}
 
             <a
               href="#contact"

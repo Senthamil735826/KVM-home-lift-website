@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import {
-  ArrowUpRight,
-  ChevronDown,
-} from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 
 type Product = {
   id: number;
@@ -15,529 +12,294 @@ type Product = {
   image: string;
 };
 
-const defaultProducts: Product[] = [
-  {
-    id: 1,
-    name: "Home Lift",
-    description:
-      "Elegant and compact lift solutions designed to bring everyday comfort to your home.",
-    status: "Active",
-    image: "/images/home3.jpeg",
-  },
-  {
-    id: 2,
-    name: "Villa Lift",
-    description:
-      "Premium residential lift solutions that blend seamlessly with modern villa interiors.",
-    status: "Active",
-    image: "/images/villa2.jpeg",
-  },
-  {
-    id: 3,
-    name: "Residential Lift",
-    description:
-      "Practical vertical mobility solutions for residential buildings and low-rise spaces.",
-    status: "Active",
-    image: "/images/residential.jpeg",
-  },
-];
-
 export default function Products() {
-  const [products, setProducts] =
-    useState<Product[]>(defaultProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const [expandedProductId, setExpandedProductId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
 
-  const [showAll, setShowAll] =
-    useState(false);
-
-  const [isAnimating, setIsAnimating] =
-    useState(false);
-
-  /* -----------------------------------------
-     LOAD PRODUCTS
-  ----------------------------------------- */
-
-  const loadProducts = () => {
+  const loadProducts = useCallback(async () => {
     try {
-      const savedProducts =
-        localStorage.getItem("kvm-products");
+      const response = await fetch("/api/products", {
+        method: "GET",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
 
-      if (savedProducts) {
-        const parsedProducts =
-          JSON.parse(savedProducts);
-
-        if (Array.isArray(parsedProducts)) {
-          setProducts(parsedProducts);
-        } else {
-          setProducts(defaultProducts);
-        }
-      } else {
-        setProducts(defaultProducts);
+      if (!response.ok) {
+        throw new Error(`Products API error: ${response.status}`);
       }
+
+      const data: unknown = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid products data received.");
+      }
+
+      const validProducts = data.filter(
+        (product): product is Product =>
+          typeof product === "object" &&
+          product !== null &&
+          typeof (product as Product).id === "number" &&
+          typeof (product as Product).name === "string" &&
+          typeof (product as Product).description === "string" &&
+          ((product as Product).status === "Active" ||
+            (product as Product).status === "Inactive") &&
+          typeof (product as Product).image === "string"
+      );
+
+      setProducts((previous) => {
+        if (JSON.stringify(previous) === JSON.stringify(validProducts)) {
+          return previous;
+        }
+        return validProducts;
+      });
+
+      setApiError("");
     } catch (error) {
-      console.error(
-        "Failed to load products:",
-        error
-      );
-
-      setProducts(defaultProducts);
+      console.error("Products API fetch error:", error);
+      setApiError(error instanceof Error ? error.message : "Unable to load products.");
+    } finally {
+      setLoading(false);
     }
-  };
-
-  /* -----------------------------------------
-     INITIAL LOAD
-  ----------------------------------------- */
-
-  useEffect(() => {
-    loadProducts();
-
-    const handleStorageChange = () => {
-      loadProducts();
-    };
-
-    window.addEventListener(
-      "storage",
-      handleStorageChange
-    );
-
-    const handleFocus = () => {
-      loadProducts();
-    };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    return () => {
-      window.removeEventListener(
-        "storage",
-        handleStorageChange
-      );
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-    };
   }, []);
 
-  /* -----------------------------------------
-     ACTIVE PRODUCTS
-  ----------------------------------------- */
+   useEffect(() => {
+        loadProducts();
+      }, [loadProducts]);
 
-  const activeProducts =
-    products.filter(
-      (product) =>
-        product.status === "Active"
-    );
+      useEffect(() => {
+      const handleFocus = () => {
+        loadProducts();
+      };
 
-  /* -----------------------------------------
-     VISIBLE PRODUCTS
-  ----------------------------------------- */
+      const handleVisibilityChange = () => {
+        if (document.visibilityState === "visible") {
+          loadProducts();
+        }
+      };
 
-  const visibleProducts = showAll
-    ? activeProducts
-    : activeProducts.slice(0, 3);
-
-  /* -----------------------------------------
-     MORE PRODUCTS?
-  ----------------------------------------- */
-
-  const hasMoreProducts =
-    activeProducts.length > 3;
-
-  /* -----------------------------------------
-     CUSTOM SMOOTH SCROLL
-     2.2 SECONDS
-  ----------------------------------------- */
-
-  const smoothScrollTo = (
-    targetY: number,
-    duration = 2200
-  ) => {
-    const startY = window.scrollY;
-
-    const distance =
-      targetY - startY;
-
-    const startTime =
-      performance.now();
-
-    const easeInOutCubic = (
-      t: number
-    ) => {
-      if (t < 0.5) {
-        return 4 * t * t * t;
-      }
-
-      return (
-        1 -
-        Math.pow(-2 * t + 2, 3) /
-          2
-      );
-    };
-
-    const animate = (
-      currentTime: number
-    ) => {
-      const elapsed =
-        currentTime - startTime;
-
-      const progress = Math.min(
-        elapsed / duration,
-        1
+      window.addEventListener("focus", handleFocus);
+      document.addEventListener(
+        "visibilitychange",
+        handleVisibilityChange
       );
 
-      const easedProgress =
-        easeInOutCubic(progress);
-
-      window.scrollTo(
-        0,
-        startY +
-          distance *
-            easedProgress
-      );
-
-      if (progress < 1) {
-        requestAnimationFrame(
-          animate
+      return () => {
+        window.removeEventListener("focus", handleFocus);
+        document.removeEventListener(
+          "visibilitychange",
+          handleVisibilityChange
         );
-      } else {
-        setIsAnimating(false);
-      }
-    };
+      };
+    }, [loadProducts]);
 
-    requestAnimationFrame(animate);
+      useEffect(() => {
+        const handleFocus = () => loadProducts();
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === "visible") loadProducts();
+        };
+
+        window.addEventListener("focus", handleFocus);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+          window.removeEventListener("focus", handleFocus);
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
+      }, [loadProducts]);
+
+  const activeProducts = products.filter((product) => product.status === "Active");
+  const visibleProducts = showAll ? activeProducts : activeProducts.slice(0, 3);
+  const hasMoreProducts = activeProducts.length > 3;
+
+  const isLongDescription = (description: string) => description.length > 150;
+
+  const handleToggleDescription = (id: number) => {
+    setExpandedProductId((current) => (current === id ? null : id));
   };
 
-  /* -----------------------------------------
-     MORE PRODUCTS
-  ----------------------------------------- */
-
-  const handleMoreProducts = () => {
-    if (isAnimating) return;
-
-    setIsAnimating(true);
-
-    setShowAll(true);
-
-    setTimeout(() => {
-      const element =
-        document.getElementById(
-          "more-products"
-        );
-
-      if (!element) {
-        setIsAnimating(false);
-        return;
-      }
-
-      const targetY =
-        element.getBoundingClientRect()
-          .top +
-        window.scrollY -
-        90;
-
-      smoothScrollTo(
-        targetY,
-        2200
-      );
-    }, 200);
-  };
-
-  /* -----------------------------------------
-     SHOW LESS
-  ----------------------------------------- */
-
-  const handleShowLess = () => {
-    if (isAnimating) return;
-
-    setIsAnimating(true);
-
+  const handleMoreProducts = () => setShowAll(true);
+  const handleShowLessProducts = () => {
     setShowAll(false);
-
-    setTimeout(() => {
-      const element =
-        document.getElementById(
-          "products"
-        );
-
-      if (!element) {
-        setIsAnimating(false);
-        return;
-      }
-
-      const targetY =
-        element.getBoundingClientRect()
-          .top +
-        window.scrollY -
-        80;
-
-      smoothScrollTo(
-        targetY,
-        2200
-      );
-    }, 150);
+    setExpandedProductId(null);
   };
-
-  /* -----------------------------------------
-     JSX
-  ----------------------------------------- */
 
   return (
-    <section
-      id="products"
-      className="scroll-mt-24 bg-white py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6">
-
-        {/* -------------------------------------
-            HEADING
-        -------------------------------------- */}
-
+    <section id="products" className="scroll-mt-24 bg-white py-20 sm:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-
-          <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-600">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-600 sm:text-sm">
             Our Solutions
           </p>
-
-          <h2 className="mt-3 text-4xl font-bold text-slate-950 md:text-5xl">
-            Lifts designed around your home.
+          <h2 className="mt-3 text-3xl font-bold leading-tight text-slate-950 sm:text-4xl md:text-5xl">
+            Lifts designed around
+            <br />
+            your home.
           </h2>
-
-          <p className="mt-5 leading-7 text-slate-600">
-            Discover residential lift solutions
-            combining elegant design, compact
+          <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">
+            Discover residential lift solutions combining elegant design, compact
             installation and everyday convenience.
           </p>
-
         </div>
 
-        {/* -------------------------------------
-            EMPTY STATE
-        -------------------------------------- */}
-
-        {activeProducts.length === 0 && (
-          <div className="mt-12 rounded-3xl border border-dashed border-slate-300 bg-slate-50 py-16 text-center">
-
-            <h3 className="text-xl font-bold text-slate-950">
-              Products coming soon
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Our lift solutions will be
-              updated shortly.
-            </p>
-
+        {apiError && (
+          <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-600">
+            Unable to load products right now.
           </div>
         )}
 
-        {/* -------------------------------------
-            PRODUCTS
-        -------------------------------------- */}
+        {loading && (
+          <div className="mt-12 rounded-3xl border border-slate-200 bg-slate-50 py-16 text-center">
+            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-amber-500" />
+            <p className="mt-4 text-sm text-slate-500">Loading our lift solutions...</p>
+          </div>
+        )}
 
-        {activeProducts.length > 0 && (
+        {!loading && activeProducts.length === 0 && (
+          <div className="mt-12 rounded-3xl border border-dashed border-slate-300 bg-slate-50 py-16 text-center">
+            <h3 className="text-xl font-bold text-slate-950">Products coming soon</h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Our lift solutions will be updated shortly.
+            </p>
+          </div>
+        )}
+
+        {!loading && activeProducts.length > 0 && (
           <>
-            <div
-              id="more-products"
-              className="mt-12 grid gap-7 md:grid-cols-2 lg:grid-cols-3"
-            >
+            <div className="mt-10 grid gap-6 sm:mt-12 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
+              {visibleProducts.map((product) => {
+                const isExpanded = expandedProductId === product.id;
+                const hasLongDescription = isLongDescription(product.description);
 
-              {visibleProducts.map(
-                (product) => (
+                return (
                   <article
                     key={product.id}
                     className="
-                      group
-                      overflow-hidden
-                      rounded-3xl
-                      border
-                      border-slate-200
-                      bg-white
-                      shadow-sm
-                      transition-all
-                      duration-700
-                      ease-out
-                      hover:-translate-y-1
-                      hover:shadow-xl
+                      group flex flex-col overflow-hidden rounded-3xl
+                      border border-slate-200 bg-white shadow-sm transition-all
+                      duration-300 ease-out hover:-translate-y-1 hover:shadow-xl
                     "
                   >
-
-                    {/* IMAGE */}
-
-                    <div className="relative h-80 overflow-hidden">
-
+                    <div className="relative h-64 shrink-0 overflow-hidden bg-slate-100 sm:h-80">
                       {product.image ? (
                         <Image
                           src={product.image}
                           alt={product.name}
                           fill
-                          sizes="
-                            (max-width: 768px) 100vw,
-                            (max-width: 1024px) 50vw,
-                            33vw
-                          "
-                          className="
-                            object-cover
-                            transition-transform
-                            duration-1000
-                            ease-out
-                            group-hover:scale-105
-                          "
-                          unoptimized={product.image.startsWith(
-                            "data:"
-                          )}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                          unoptimized={product.image.startsWith("data:")}
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-400">
+                        <div className="flex h-full items-center justify-center text-sm text-slate-400">
                           No Image
                         </div>
                       )}
-
                     </div>
 
-                    {/* CONTENT */}
-
-                    <div className="p-7">
-
-                      <div className="flex items-center justify-between gap-4">
-
-                        <h3 className="text-2xl font-bold text-slate-950">
+                    <div className="flex flex-col p-6 sm:p-7">
+                      <div className="flex items-start justify-between gap-4">
+                        <h3 className="min-w-0 flex-1 text-xl font-bold leading-7 text-slate-950 sm:text-2xl">
                           {product.name}
                         </h3>
-
                         <ArrowUpRight
                           size={24}
-                          className="
-                            shrink-0
-                            text-amber-600
-                            transition-all
-                            duration-700
-                            ease-out
-                            group-hover:translate-x-1
-                            group-hover:-translate-y-1
-                          "
+                          className="shrink-0 text-amber-600 transition-all duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
                         />
-
                       </div>
 
-                      <p className="mt-4 leading-7 text-slate-600">
-                        {product.description}
-                      </p>
+                      {/* Description: clamped to 3 lines normally, expands on "More" */}
+                      <div
+                        className={`
+                          mt-4 overflow-hidden transition-[max-height] duration-300 ease-in-out
+                          ${isExpanded ? "max-h-[1000px]" : "max-h-[84px]"}
+                        `}
+                      >
+                        <p
+                          className={`
+                            text-sm leading-7 text-slate-600 sm:text-base
+                            ${!isExpanded ? "line-clamp-3" : ""}
+                          `}
+                        >
+                          {product.description}
+                        </p>
+                      </div>
 
+                      <div className="mt-4 flex min-h-[40px] items-center justify-between">
+                        {hasLongDescription ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleDescription(product.id)}
+                            aria-expanded={isExpanded}
+                            className="
+                              inline-flex items-center gap-2 rounded-full px-4 py-2
+                              text-sm font-semibold text-amber-600 transition-all
+                              duration-200 hover:bg-amber-50 active:scale-95
+                            "
+                          >
+                            <span>{isExpanded ? "Back" : "More"}</span>
+                            {isExpanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          KVM
+                        </span>
+                      </div>
                     </div>
-
                   </article>
-                )
-              )}
-
+                );
+              })}
             </div>
 
-            {/* ---------------------------------
-                MORE PRODUCTS BUTTON
-            ---------------------------------- */}
+            {hasMoreProducts && !showAll && (
+              <div className="mt-10 flex justify-center sm:mt-14">
+                <button
+                  type="button"
+                  onClick={handleMoreProducts}
+                  className="
+                    group inline-flex min-h-[50px] items-center justify-center
+                    gap-3 rounded-full bg-slate-950 px-7 py-3.5 text-sm font-semibold
+                    text-white shadow-sm transition-all duration-300 hover:bg-amber-500
+                    hover:text-slate-950 active:scale-95 sm:px-8 sm:py-4
+                  "
+                >
+                  <span>More Products</span>
+                  <ChevronDown
+                    size={18}
+                    className="transition-transform duration-300 group-hover:translate-y-1"
+                  />
+                </button>
+              </div>
+            )}
 
-            {hasMoreProducts &&
-              !showAll && (
-                <div className="mt-14 flex justify-center">
-
-                  <button
-                    onClick={
-                      handleMoreProducts
-                    }
-                    disabled={
-                      isAnimating
-                    }
-                    className="
-                      group
-                      inline-flex
-                      items-center
-                      gap-3
-                      rounded-full
-                      bg-slate-950
-                      px-8
-                      py-4
-                      text-sm
-                      font-semibold
-                      text-white
-                      transition-all
-                      duration-700
-                      ease-out
-                      hover:bg-amber-500
-                      hover:text-slate-950
-                      disabled:cursor-not-allowed
-                      disabled:opacity-60
-                    "
-                  >
-
-                    <span>
-                      {isAnimating
-                        ? "Loading Products..."
-                        : "More Products"}
-                    </span>
-
-                    <ChevronDown
-                      size={18}
-                      className="
-                        transition-transform
-                        duration-700
-                        ease-out
-                        group-hover:translate-y-1
-                      "
-                    />
-
-                  </button>
-
-                </div>
-              )}
-
-            {/* ---------------------------------
-                SHOW LESS BUTTON
-            ---------------------------------- */}
-
-            {hasMoreProducts &&
-              showAll && (
-                <div className="mt-14 flex justify-center">
-
-                  <button
-                    onClick={
-                      handleShowLess
-                    }
-                    disabled={
-                      isAnimating
-                    }
-                    className="
-                      rounded-full
-                      border
-                      border-slate-300
-                      px-8
-                      py-4
-                      text-sm
-                      font-semibold
-                      text-slate-700
-                      transition-all
-                      duration-700
-                      ease-out
-                      hover:border-amber-500
-                      hover:bg-amber-50
-                      hover:text-amber-600
-                      disabled:cursor-not-allowed
-                      disabled:opacity-60
-                    "
-                  >
-
-                    {isAnimating
-                      ? "Please wait..."
-                      : "Show Less"}
-
-                  </button>
-
-                </div>
-              )}
-
+            {hasMoreProducts && showAll && (
+              <div className="mt-10 flex justify-center sm:mt-14">
+                <button
+                  type="button"
+                  onClick={handleShowLessProducts}
+                  className="
+                    group inline-flex min-h-[50px] items-center justify-center
+                    gap-3 rounded-full border border-slate-300 bg-white px-7 py-3.5
+                    text-sm font-semibold text-slate-700 shadow-sm transition-all
+                    duration-300 hover:border-amber-500 hover:bg-amber-50
+                    hover:text-amber-600 active:scale-95 sm:px-8 sm:py-4
+                  "
+                >
+                  <ChevronUp
+                    size={18}
+                    className="transition-transform duration-300 group-hover:-translate-y-1"
+                  />
+                  <span>Show Less</span>
+                </button>
+              </div>
+            )}
           </>
         )}
-
       </div>
     </section>
   );

@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "Home Lift",
+    "description": "...",
+    "status": "Active",
+    "image": "/images/home3.jpeg"
+  },
+  {
+    "id": 2,
+    "name": "Villa Lift",
+    "description": "...",
+    "status": "Active",
+    "image": "/images/villa2.jpeg"
+  },
+  {
+    "id": 3,
+    "name": "Residential Lift",
+    "description": "...",
+    "status": "Active",
+    "image": "/images/residential.jpeg"
+  }
+]

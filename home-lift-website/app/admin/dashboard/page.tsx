@@ -10,40 +10,71 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+/* ============================================================
+   TYPES
+============================================================ */
+
 type EnquiryStatus =
   | "New"
   | "Contacted"
-  | "Site Visit";
+  | "Site Visit"
+  | "Completed";
 
 type Enquiry = {
   id: number | string;
+
   name: string;
+
   phone: string;
+
   email?: string;
+
   requirement?: string;
+
   address?: string;
+
   message?: string;
+
   date?: string | number | null;
+
   createdAt?: string | number | null;
+
+  updatedAt?: string | number | null;
+
   created_at?: string | number | null;
+
   status?: EnquiryStatus | string;
 };
 
 type Product = {
   id: number;
+
   name: string;
+
   description: string;
+
   status: "Active" | "Inactive";
+
   image: string;
 };
 
 type Stat = {
   title: string;
+
   value: number;
+
   icon: typeof MessageSquare;
 };
 
+/* ============================================================
+   DASHBOARD
+============================================================ */
+
 export default function Dashboard() {
+  /* ============================================================
+     STATE
+  ============================================================ */
+
   const [enquiries, setEnquiries] =
     useState<Enquiry[]>([]);
 
@@ -56,243 +87,168 @@ export default function Dashboard() {
   const [error, setError] =
     useState("");
 
-  const [greeting, setGreeting] =
-    useState("Good morning");
+      /* ============================================================
+        LOAD DASHBOARD DATA
+      ============================================================ */
 
-  // =========================================================
-  // TIME BASED GREETING
-  // =========================================================
+      const loadDashboardData = useCallback(async () => {
+        try {
+          setLoading(true);
+          setError("");
 
-  const updateGreeting = useCallback(() => {
-    const hour = new Date().getHours();
+          /*
+          * Fetch each API independently.
+          * This prevents one failed request from breaking
+          * the entire dashboard.
+          */
 
-    if (hour >= 5 && hour < 12) {
-      setGreeting("Good morning");
-    } else if (hour >= 12 && hour < 17) {
-      setGreeting("Good afternoon");
-    } else if (hour >= 17 && hour < 21) {
-      setGreeting("Good evening");
-    } else {
-      setGreeting("Good night");
-    }
-  }, []);
+          const enquiriesResponse = await fetch(
+            "/api/enquiries",
+            {
+              method: "GET",
+              cache: "no-store",
+              headers: {
+                Accept: "application/json",
+              },
+            }
+          );
 
-  // =========================================================
-  // SAFE DATE FORMAT
-  // =========================================================
+          /* ======================================================
+            ENQUIRIES
+          ====================================================== */
 
-  const formatDate = (
-    value?: string | number | null
-  ) => {
-    if (
-      value === undefined ||
-      value === null ||
-      value === ""
-    ) {
-      return "—";
-    }
+          if (!enquiriesResponse.ok) {
+            throw new Error(
+              `Failed to load enquiries: ${enquiriesResponse.status}`
+            );
+          }
 
-    const date = new Date(value);
+          const enquiriesData =
+            await enquiriesResponse.json();
 
-    if (Number.isNaN(date.getTime())) {
-      return "—";
-    }
+          if (Array.isArray(enquiriesData)) {
+            setEnquiries(enquiriesData);
+          } else if (
+            Array.isArray(enquiriesData?.enquiries)
+          ) {
+            setEnquiries(
+              enquiriesData.enquiries
+            );
+          } else if (
+            Array.isArray(enquiriesData?.data)
+          ) {
+            setEnquiries(
+              enquiriesData.data
+            );
+          } else {
+            setEnquiries([]);
+          }
 
-    return date.toLocaleString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
+          /* ======================================================
+            PRODUCTS
+          ====================================================== */
 
-  // =========================================================
-  // LOAD ENQUIRIES
-  // =========================================================
+          const productsResponse = await fetch(
+            "/api/products",
+            {
+              method: "GET",
+              cache: "no-store",
+              headers: {
+                Accept: "application/json",
+              },
+            }
+          );
 
-  const loadEnquiries = useCallback(async () => {
-    try {
-      const response = await fetch(
-        "/api/enquiries",
-        {
-          method: "GET",
-          cache: "no-store",
+          if (productsResponse.ok) {
+            const productsData =
+              await productsResponse.json();
+
+            if (Array.isArray(productsData)) {
+              setProductCount(
+                productsData.length
+              );
+            } else if (
+              Array.isArray(productsData?.products)
+            ) {
+              setProductCount(
+                productsData.products.length
+              );
+            } else if (
+              Array.isArray(productsData?.data)
+            ) {
+              setProductCount(
+                productsData.data.length
+              );
+            } else {
+              setProductCount(0);
+            }
+          } else {
+            console.error(
+              "Failed to load products:",
+              productsResponse.status
+            );
+
+            setProductCount(0);
+          }
+        } catch (err) {
+          console.error(
+            "Dashboard error:",
+            err
+          );
+
+          /*
+          * Keep the existing dashboard data if a
+          * temporary fetch failure happens.
+          */
+
+          setError(
+            "Unable to refresh dashboard data."
+          );
+        } finally {
+          setLoading(false);
         }
-      );
+      }, []);
 
-      if (!response.ok) {
-        throw new Error(
-          "Failed to load enquiries"
-        );
-      }
+  /* ============================================================
+      INITIAL LOAD + AUTO REFRESH
+    ============================================================ */
+      useEffect(() => {
+        let isMounted = true;
 
-      const data = await response.json();
+        const load = async () => {  
+          if (!isMounted) return;
+          await loadDashboardData();
+        };
 
-      if (Array.isArray(data)) {
-        setEnquiries(data);
-      } else if (
-        Array.isArray(data?.enquiries)
-      ) {
-        setEnquiries(data.enquiries);
-      } else if (
-        Array.isArray(data?.data)
-      ) {
-        setEnquiries(data.data);
-      } else {
-        setEnquiries([]);
-      }
-    } catch (err) {
-      console.error(
-        "Enquiry loading error:",
-        err
-      );
+        load();
 
-      setError(
-        "Unable to load enquiries."
-      );
+        const handleVisibilityChange = () => {
+          if (
+            document.visibilityState === "visible" &&
+            isMounted
+          ) {
+            load();
+          }
+        };
 
-      setEnquiries([]);
-    }
-  }, []);
-
-  // =========================================================
-  // LOAD PRODUCTS
-  //
-  // IMPORTANT:
-  // Your Products page uses localStorage:
-  // "kvm-products"
-  // =========================================================
-
-  const loadProducts = useCallback(() => {
-    try {
-      const savedProducts =
-        localStorage.getItem(
-          "kvm-products"
+        document.addEventListener(
+          "visibilitychange",
+          handleVisibilityChange
         );
 
-      if (!savedProducts) {
-        setProductCount(0);
-        return;
-      }
+        return () => {
+          isMounted = false;
 
-      const products: Product[] =
-        JSON.parse(savedProducts);
+          document.removeEventListener(
+            "visibilitychange",
+            handleVisibilityChange
+          );
+        };
+      }, [loadDashboardData]);
 
-      if (Array.isArray(products)) {
-        setProductCount(products.length);
-      } else {
-        setProductCount(0);
-      }
-    } catch (err) {
-      console.error(
-        "Product loading error:",
-        err
-      );
-
-      setProductCount(0);
-    }
-  }, []);
-
-  // =========================================================
-  // LOAD EVERYTHING
-  // =========================================================
-
-  const loadDashboard = useCallback(
-    async () => {
-      setLoading(true);
-
-      setError("");
-
-      await loadEnquiries();
-
-      // localStorage is browser-only.
-      loadProducts();
-
-      updateGreeting();
-
-      setLoading(false);
-    },
-    [
-      loadEnquiries,
-      loadProducts,
-      updateGreeting,
-    ]
-  );
-
-  // =========================================================
-  // INITIAL LOAD
-  // =========================================================
-
-  useEffect(() => {
-    loadDashboard();
-
-    // -------------------------------------------------------
-    // Refresh every 10 seconds
-    // -------------------------------------------------------
-
-    const interval =
-      window.setInterval(() => {
-        loadDashboard();
-      }, 10000);
-
-    // -------------------------------------------------------
-    // Product changes from another browser tab
-    // -------------------------------------------------------
-
-    const handleStorage = (
-      event: StorageEvent
-    ) => {
-      if (
-        event.key === "kvm-products"
-      ) {
-        loadProducts();
-      }
-
-      if (
-        event.key === "kvm-enquiries"
-      ) {
-        loadDashboard();
-      }
-    };
-
-    // -------------------------------------------------------
-    // Refresh when admin comes back to tab
-    // -------------------------------------------------------
-
-    const handleFocus = () => {
-      loadDashboard();
-    };
-
-    window.addEventListener(
-      "storage",
-      handleStorage
-    );
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
-    return () => {
-      window.clearInterval(interval);
-
-      window.removeEventListener(
-        "storage",
-        handleStorage
-      );
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
-    };
-  }, [loadDashboard, loadProducts]);
-
-  // =========================================================
-  // COUNTS
-  // =========================================================
+  /* ============================================================
+     COUNTS
+  ============================================================ */
 
   const newLeads =
     enquiries.filter(
@@ -303,109 +259,287 @@ export default function Dashboard() {
   const siteVisits =
     enquiries.filter(
       (item) =>
-        item.status === "Site Visit"
+        item.status ===
+        "Site Visit"
     ).length;
 
-  // =========================================================
-  // STATS
-  // =========================================================
+  /* ============================================================
+     STATS
+  ============================================================ */
 
   const stats: Stat[] = [
     {
       title: "Total Enquiries",
+
       value: enquiries.length,
+
       icon: MessageSquare,
     },
+
     {
       title: "New Leads",
+
       value: newLeads,
+
       icon: Users,
     },
+
     {
       title: "Site Visits",
+
       value: siteVisits,
+
       icon: CalendarCheck,
     },
+
     {
       title: "Products",
+
       value: productCount,
+
       icon: Package,
     },
   ];
 
-  // =========================================================
-  // RECENT ENQUIRIES
-  // =========================================================
+  /* ============================================================
+     GET ENQUIRY DATE
+  ============================================================ */
+
+  const getEnquiryDate = (
+    enquiry: Enquiry
+  ) => {
+    return (
+      enquiry.createdAt ??
+      enquiry.date ??
+      enquiry.created_at ??
+      enquiry.updatedAt ??
+      null
+    );
+  };
+
+  /* ============================================================
+     DATE FORMATTER
+  ============================================================ */
+
+  const formatDate = (
+    enquiry: Enquiry
+  ): string => {
+    const rawDate =
+      getEnquiryDate(enquiry);
+
+    if (
+      rawDate === undefined ||
+      rawDate === null ||
+      rawDate === ""
+    ) {
+      return "Date unavailable";
+    }
+
+    let date: Date;
+
+    if (
+      typeof rawDate === "number"
+    ) {
+      /*
+       * Supports both:
+       *
+       * seconds
+       * milliseconds
+       */
+
+      date = new Date(
+        rawDate < 10000000000
+          ? rawDate * 1000
+          : rawDate
+      );
+    } else {
+      let value =
+        String(rawDate).trim();
+
+      /*
+       * SQL date:
+       *
+       * 2026-09-05 16:31:37
+       */
+
+      if (
+        /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(
+          value
+        )
+      ) {
+        value =
+          value.replace(
+            " ",
+            "T"
+          );
+      }
+
+      date = new Date(value);
+
+      /*
+       * Date only:
+       *
+       * 2026-09-05
+       */
+
+      if (
+        Number.isNaN(
+          date.getTime()
+        ) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(
+          value
+        )
+      ) {
+        const [
+          year,
+          month,
+          day,
+        ] = value
+          .split("-")
+          .map(Number);
+
+        date = new Date(
+          year,
+          month - 1,
+          day
+        );
+      }
+    }
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+      return "Date unavailable";
+    }
+
+    return date.toLocaleString(
+      "en-IN",
+      {
+        day: "2-digit",
+
+        month: "short",
+
+        year: "numeric",
+
+        hour: "2-digit",
+
+        minute: "2-digit",
+
+        hour12: true,
+      }
+    );
+  };
+
+  /* ============================================================
+     RECENT ENQUIRIES
+
+     IMPORTANT:
+     Newest enquiry MUST appear first.
+  ============================================================ */
 
   const recentEnquiries =
     [...enquiries]
       .sort((a, b) => {
         const dateA =
-          new Date(
-            a.date ??
-              a.createdAt ??
-              a.created_at ??
-              ""
-          ).getTime();
+          getEnquiryDate(a);
 
         const dateB =
-          new Date(
-            b.date ??
-              b.createdAt ??
-              b.created_at ??
-              ""
-          ).getTime();
+          getEnquiryDate(b);
 
-        if (Number.isNaN(dateA)) {
+        const timeA =
+          dateA !== null &&
+          dateA !== undefined &&
+          dateA !== ""
+            ? new Date(
+                dateA
+              ).getTime()
+            : NaN;
+
+        const timeB =
+          dateB !== null &&
+          dateB !== undefined &&
+          dateB !== ""
+            ? new Date(
+                dateB
+              ).getTime()
+            : NaN;
+
+        /*
+         * If both dates are invalid,
+         * use ID as fallback.
+         */
+
+        if (
+          Number.isNaN(timeA) &&
+          Number.isNaN(timeB)
+        ) {
+          return (
+            Number(b.id) -
+            Number(a.id)
+          );
+        }
+
+        /*
+         * Invalid dates go to bottom.
+         */
+
+        if (
+          Number.isNaN(timeA)
+        ) {
           return 1;
         }
 
-        if (Number.isNaN(dateB)) {
+        if (
+          Number.isNaN(timeB)
+        ) {
           return -1;
         }
 
-        return dateB - dateA;
+        /*
+         * DESCENDING:
+         *
+         * newest → oldest
+         */
+
+        return timeB - timeA;
       })
       .slice(0, 10);
 
-  // =========================================================
-  // STATUS STYLE
-  // =========================================================
+  /* ============================================================
+     STATUS STYLE
+  ============================================================ */
 
   const getStatusClass = (
     status?: string
   ) => {
-    if (status === "New") {
-      return "bg-blue-100 text-blue-700";
-    }
+    switch (status) {
+      case "New":
+        return "bg-blue-100 text-blue-700";
 
-    if (status === "Contacted") {
-      return "bg-amber-100 text-amber-700";
-    }
+      case "Contacted":
+        return "bg-amber-100 text-amber-700";
 
-    if (status === "Site Visit") {
-      return "bg-green-100 text-green-700";
-    }
+      case "Site Visit":
+        return "bg-green-100 text-green-700";
 
-    return "bg-slate-100 text-slate-600";
+      case "Completed":
+        return "bg-purple-100 text-purple-700";
+
+      default:
+        return "bg-slate-100 text-slate-600";
+    }
   };
 
-  // =========================================================
-  // REFRESH
-  // =========================================================
-
-  const handleRefresh = () => {
-    loadDashboard();
-  };
-
-  // =========================================================
-  // UI
-  // =========================================================
+  /* ============================================================
+     RENDER
+  ============================================================ */
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-100">
+    <div className="min-h-full bg-slate-100">
 
-      {/* =====================================================
+      {/* ======================================================
           HEADER
       ====================================================== */}
 
@@ -414,21 +548,26 @@ export default function Dashboard() {
         <div className="flex items-center justify-between gap-4">
 
           <div>
+
             <p className="text-sm text-slate-500">
               Admin Panel
             </p>
 
-            <h1 className="mt-1 text-2xl font-bold text-slate-950">
+            <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
               Dashboard
             </h1>
+
           </div>
 
           <button
             type="button"
-            onClick={handleRefresh}
+            onClick={
+              loadDashboardData
+            }
             disabled={loading}
-            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
+
             <RefreshCw
               size={16}
               className={
@@ -441,100 +580,125 @@ export default function Dashboard() {
             <span className="hidden sm:inline">
               Refresh
             </span>
+
           </button>
 
         </div>
 
       </header>
 
-      {/* =====================================================
-          CONTENT
+      {/* ======================================================
+          MAIN
       ====================================================== */}
 
-      <main className="w-full px-4 py-5 sm:px-6 sm:py-6 md:px-10 md:py-10">
+      <main className="p-4 sm:p-6 md:p-10">
 
-        {/* ===================================================
+        {/* ====================================================
             WELCOME
         ==================================================== */}
 
-        <section className="w-full rounded-2xl bg-slate-950 p-6 text-white sm:rounded-3xl sm:p-8">
+        <section className="rounded-3xl bg-slate-950 p-6 text-white sm:p-8">
 
-          <p className="text-sm font-semibold text-amber-500">
+          <p className="text-sm font-semibold tracking-wide text-amber-500">
             KVM HOME LIFT
           </p>
 
           <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
-            {greeting}, Admin 👋
+            Welcome, Admin 👋
           </h2>
 
-          <p className="mt-3 text-sm leading-6 text-white/60 sm:text-base">
-            Here&apos;s what&apos;s happening with your business today.
+          <p className="mt-3 text-sm text-white/60 sm:text-base">
+            Here&apos;s what&apos;s happening
+            with your business today.
           </p>
 
         </section>
 
-        {/* ===================================================
+        {/* ====================================================
             STAT BOXES
+
+            MOBILE:
+            2 × 2 SQUARE
+
+            DESKTOP:
+            4 × 1
         ==================================================== */}
 
-        <section className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-8 lg:grid-cols-4 lg:gap-5">
+        <section className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:mt-8 lg:grid-cols-4 lg:gap-5">
 
-          {stats.map((stat) => {
-            const Icon = stat.icon;
+          {stats.map(
+            (stat) => {
+              const Icon =
+                stat.icon;
 
-            return (
-              <div
-                key={stat.title}
-                className="min-h-[145px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[165px] sm:p-6"
-              >
+              return (
+                <div
+                  key={
+                    stat.title
+                  }
+                  className="aspect-square rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:aspect-auto sm:p-6"
+                >
 
-                <div className="flex items-start justify-between">
+                  {/* ICON */}
 
-                  <div className="rounded-xl bg-amber-100 p-3">
-                    <Icon
-                      size={20}
-                      className="text-amber-600"
+                  <div className="flex items-center justify-between">
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 sm:h-12 sm:w-12">
+
+                      <Icon
+                        size={20}
+                        className="text-amber-600"
+                      />
+
+                    </div>
+
+                    <ArrowUpRight
+                      size={17}
+                      className="text-slate-300"
                     />
+
                   </div>
 
-                  <ArrowUpRight
-                    size={18}
-                    className="text-slate-300"
-                  />
+                  {/* TITLE */}
+
+                  <p className="mt-4 text-xs font-medium text-slate-500 sm:mt-5 sm:text-sm">
+                    {stat.title}
+                  </p>
+
+                  {/* VALUE */}
+
+                  <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
+                    {loading
+                      ? "—"
+                      : stat.value}
+                  </p>
 
                 </div>
-
-                <p className="mt-4 text-xs font-medium text-slate-500 sm:text-sm">
-                  {stat.title}
-                </p>
-
-                <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
-                  {stat.value}
-                </p>
-
-              </div>
-            );
-          })}
+              );
+            }
+          )}
 
         </section>
 
-        {/* ===================================================
+        {/* ====================================================
             ERROR
         ==================================================== */}
 
         {error && (
-          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </div>
         )}
 
-        {/* ===================================================
+        {/* ====================================================
             RECENT ENQUIRIES
         ==================================================== */}
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:mt-8">
+        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:mt-8">
 
-          {/* Header */}
+          {/* ==================================================
+              SECTION HEADER
+          ================================================== */}
 
           <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
 
@@ -547,20 +711,23 @@ export default function Dashboard() {
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                  Enquiries received from your website.
+                  Enquiries received from
+                  your website.
                 </p>
 
               </div>
 
-              <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                {enquiries.length} total
-              </div>
+              <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 sm:block">
+                Auto refresh: 10s
+              </span>
 
             </div>
 
           </div>
 
-          {/* Loading */}
+          {/* ==================================================
+              LOADING
+          ================================================== */}
 
           {loading ? (
 
@@ -572,14 +739,16 @@ export default function Dashboard() {
               />
 
               <p className="mt-4 text-sm text-slate-500">
-                Loading dashboard...
+                Loading enquiries...
               </p>
 
             </div>
 
           ) : recentEnquiries.length === 0 ? (
 
-            /* Empty */
+            /* ==================================================
+               EMPTY
+            ================================================== */
 
             <div className="px-6 py-16 text-center">
 
@@ -593,22 +762,25 @@ export default function Dashboard() {
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
-                Customer enquiries will appear here.
+                Customer enquiries will
+                appear here.
               </p>
 
             </div>
 
           ) : (
 
-            /* Table */
+            /* ==================================================
+               EXCEL STYLE TABLE
+            ================================================== */
 
             <div className="overflow-x-auto">
 
-              <table className="w-full min-w-[800px]">
+              <table className="w-full min-w-[850px]">
 
                 <thead>
 
-                  <tr className="border-b bg-slate-50 text-left text-xs uppercase text-slate-500">
+                  <tr className="border-b bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
 
                     <th className="px-6 py-4">
                       Customer
@@ -640,49 +812,54 @@ export default function Dashboard() {
                     (enquiry) => (
 
                       <tr
-                        key={enquiry.id}
+                        key={
+                          enquiry.id
+                        }
                         className="border-b last:border-0 hover:bg-slate-50"
                       >
 
-                        {/* Customer */}
+                        {/* CUSTOMER */}
 
                         <td className="px-6 py-5">
 
                           <p className="font-semibold text-slate-950">
-                            {enquiry.name || "Unknown"}
+                            {enquiry.name ||
+                              "Unknown"}
                           </p>
 
                           {enquiry.email && (
-                            <p className="mt-1 max-w-[220px] truncate text-xs text-slate-400">
-                              {enquiry.email}
+                            <p className="mt-1 text-xs text-slate-400">
+                              {
+                                enquiry.email
+                              }
                             </p>
                           )}
 
                         </td>
 
-                        {/* Phone */}
+                        {/* PHONE */}
 
                         <td className="px-6 py-5 text-sm text-slate-500">
-                          {enquiry.phone || "—"}
+                          {enquiry.phone ||
+                            "—"}
                         </td>
 
-                        {/* Requirement */}
+                        {/* REQUIREMENT */}
 
                         <td className="px-6 py-5 text-sm text-slate-700">
-                          {enquiry.requirement || "—"}
+                          {enquiry.requirement ||
+                            "—"}
                         </td>
 
-                        {/* Date */}
+                        {/* DATE */}
 
-                        <td className="px-6 py-5 text-sm text-slate-500">
+                        <td className="whitespace-nowrap px-6 py-5 text-sm text-slate-500">
                           {formatDate(
-                            enquiry.date ??
-                              enquiry.createdAt ??
-                              enquiry.created_at
+                            enquiry
                           )}
                         </td>
 
-                        {/* Status */}
+                        {/* STATUS */}
 
                         <td className="px-6 py-5">
 
@@ -691,7 +868,8 @@ export default function Dashboard() {
                               enquiry.status
                             )}`}
                           >
-                            {enquiry.status || "New"}
+                            {enquiry.status ||
+                              "New"}
                           </span>
 
                         </td>

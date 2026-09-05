@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "KVM Home Lift",
   description: "KVM Home Lift",
+  icons: {
+    icon: "/images/icon-removebg-preview.png",
+  },
 };
 
 export const viewport: Viewport = {

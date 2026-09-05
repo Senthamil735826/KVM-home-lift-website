@@ -19,7 +19,7 @@
     "requirement": "Home Lift",
     "message": "",
     "date": "2026-09-04T21:15:42.882Z",
-    "status": "New"
+    "status": "Site Visit"
   },
   {
     "id": 1788560593651,
@@ -30,7 +30,7 @@
     "requirement": "Duplex Lift",
     "message": "Kggixtixgix",
     "date": "2026-09-04T22:23:13.651Z",
-    "status": "New"
+    "status": "Contacted"
   },
   {
     "id": 1788560914453,
@@ -41,7 +41,7 @@
     "requirement": "Villa Lift",
     "message": "",
     "date": "2026-09-04T22:28:34.453Z",
-    "status": "New"
+    "status": "Contacted"
   },
   {
     "id": 1788561082352,
@@ -52,6 +52,28 @@
     "requirement": "Home Lift",
     "message": "aghmfktdjy",
     "date": "2026-09-04T22:31:22.352Z",
+    "status": "Site Visit"
+  },
+  {
+    "id": 1788616323507,
+    "name": "Senthamil selvan.J",
+    "phone": "1234567890",
+    "email": "senthamil735826@gmail.com",
+    "address": "F usually fu f8x",
+    "requirement": "Modernization",
+    "message": "Ho ho ig",
+    "date": "2026-09-05T13:52:03.507Z",
+    "status": "New"
+  },
+  {
+    "id": 1788617552828,
+    "name": "SENTHAMIL SELVAN J",
+    "phone": "+919042981803",
+    "email": "senthamil735826@gmail.com",
+    "address": "Kamarajapuram St., Mela Valuthoor, papanasam Tk.\n3/267",
+    "requirement": "Duplex Lift",
+    "message": "ertyhgfdsdfghj",
+    "date": "2026-09-05T14:12:32.828Z",
     "status": "New"
   }
 ]
