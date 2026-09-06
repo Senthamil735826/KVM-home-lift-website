@@ -5,6 +5,10 @@ import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
 
+/* =========================================================
+   PRISMA CLIENT
+========================================================= */
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
@@ -29,40 +33,166 @@ if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
 
-export async function POST(request: NextRequest) {
+/* =========================================================
+   CORS
+========================================================= */
+
+function getCorsHeaders(request: NextRequest) {
+  const origin = request.headers.get("origin");
+
+  /*
+   * Allow Expo Web development servers.
+   *
+   * Expo commonly uses:
+   * http://localhost:8081
+   * http://localhost:8082
+   * etc.
+   */
+
+  const isExpoLocalhost =
+    origin &&
+    /^http:\/\/localhost:\d+$/.test(origin);
+
+  /*
+   * Allow your laptop IP during local development.
+   */
+
+  const isLaptopOrigin =
+    origin &&
+    /^http:\/\/192\.168\.29\.90:\d+$/.test(
+      origin
+    );
+
+  const allowedOrigin =
+    isExpoLocalhost || isLaptopOrigin
+      ? origin
+      : null;
+
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Methods":
+      "POST, OPTIONS",
+
+    "Access-Control-Allow-Headers":
+      "Content-Type",
+
+    "Access-Control-Allow-Credentials":
+      "true",
+  };
+
+  if (allowedOrigin) {
+    headers[
+      "Access-Control-Allow-Origin"
+    ] = allowedOrigin;
+
+    headers["Vary"] = "Origin";
+  }
+
+  return headers;
+}
+
+/* =========================================================
+   OPTIONS
+   Browser CORS preflight
+========================================================= */
+
+export async function OPTIONS(
+  request: NextRequest
+) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
+/* =========================================================
+   POST
+   /api/auth/login
+========================================================= */
+
+export async function POST(
+  request: NextRequest
+) {
+  const corsHeaders =
+    getCorsHeaders(request);
+
   try {
-    console.log("=================================");
-    console.log("ADMIN LOGIN REQUEST");
+    console.log(
+      "================================="
+    );
+
+    console.log(
+      "ADMIN LOGIN REQUEST"
+    );
+
+    console.log(
+      "Origin:",
+      request.headers.get("origin")
+    );
+
+    /* =====================================================
+       READ REQUEST BODY
+    ===================================================== */
 
     const body = await request.json();
 
-    const email = String(body.email || "")
+    const email = String(
+      body.email || ""
+    )
       .trim()
       .toLowerCase();
 
-    const password = String(body.password || "");
+    const password = String(
+      body.password || ""
+    );
 
-    console.log("Email:", email);
-    console.log("Password received:", password ? "YES" : "NO");
+    console.log(
+      "Email:",
+      email
+    );
+
+    console.log(
+      "Password received:",
+      password
+        ? "YES"
+        : "NO"
+    );
+
+    /* =====================================================
+       VALIDATION
+    ===================================================== */
 
     if (!email || !password) {
-      console.log("Missing email or password");
+      console.log(
+        "Missing email or password"
+      );
 
       return NextResponse.json(
         {
-          message: "Email and password are required.",
+          success: false,
+          message:
+            "Email and password are required.",
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: corsHeaders,
+        }
       );
     }
 
-    console.log("Looking for admin...");
+    /* =====================================================
+       FIND ADMIN
+    ===================================================== */
 
-    const admin = await prisma.admin.findUnique({
-      where: {
-        email,
-      },
-    });
+    console.log(
+      "Looking for admin..."
+    );
+
+    const admin =
+      await prisma.admin.findUnique({
+        where: {
+          email,
+        },
+      });
 
     console.log(
       "Admin found:",
@@ -71,79 +201,173 @@ export async function POST(request: NextRequest) {
             id: admin.id,
             email: admin.email,
             name: admin.name,
-            hasPasswordHash: !!admin.passwordHash,
+            hasPasswordHash:
+              Boolean(
+                admin.passwordHash
+              ),
           }
         : null
     );
 
     if (!admin) {
-      console.log("ADMIN NOT FOUND");
+      console.log(
+        "ADMIN NOT FOUND"
+      );
 
       return NextResponse.json(
         {
-          message: "Invalid email or password.",
+          success: false,
+          message:
+            "Invalid email or password.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: corsHeaders,
+        }
       );
     }
 
-    console.log("Checking password with bcrypt...");
+    /* =====================================================
+       CHECK PASSWORD
+    ===================================================== */
 
-    const passwordValid = await bcrypt.compare(
-      password,
-      admin.passwordHash
+    console.log(
+      "Checking password with bcrypt..."
     );
 
-    console.log("Password valid:", passwordValid);
+    const passwordValid =
+      await bcrypt.compare(
+        password,
+        admin.passwordHash
+      );
+
+    console.log(
+      "Password valid:",
+      passwordValid
+    );
 
     if (!passwordValid) {
-      console.log("INVALID PASSWORD");
+      console.log(
+        "INVALID PASSWORD"
+      );
 
       return NextResponse.json(
         {
-          message: "Invalid email or password.",
+          success: false,
+          message:
+            "Invalid email or password.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: corsHeaders,
+        }
       );
     }
 
-    console.log("LOGIN SUCCESS");
+    /* =====================================================
+       LOGIN SUCCESS
+    ===================================================== */
 
-    const response = NextResponse.json(
-      {
-        success: true,
-        message: "Login successful.",
-        admin: {
-          id: admin.id,
-          name: admin.name,
-          email: admin.email,
-        },
-      },
-      { status: 200 }
+    console.log(
+      "LOGIN SUCCESS"
     );
+
+    const response =
+      NextResponse.json(
+        {
+          success: true,
+
+          message:
+            "Login successful.",
+
+          admin: {
+            id: admin.id,
+            name: admin.name,
+            email: admin.email,
+          },
+        },
+        {
+          status: 200,
+          headers: corsHeaders,
+        }
+      );
+
+    /* =====================================================
+       SESSION COOKIE
+    ===================================================== */
 
     response.cookies.set({
       name: "kvm_admin_session",
-      value: String(admin.id),
+
+      value: String(
+        admin.id
+      ),
+
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+
+      /*
+       * Local development:
+       * HTTP is being used, so secure = false.
+       *
+       * Production:
+       * HTTPS is used on Vercel, so secure = true.
+       */
+
+      secure:
+        process.env.NODE_ENV ===
+        "production",
+
+      /*
+       * Lax works for normal same-site
+       * browser navigation.
+       */
+
       sameSite: "lax",
+
       path: "/",
-      maxAge: 60 * 60 * 24,
+
+      /*
+       * 24 hours
+       */
+
+      maxAge:
+        60 * 60 * 24,
     });
+
+    console.log(
+      "Session cookie created."
+    );
+
+    console.log(
+      "================================="
+    );
 
     return response;
   } catch (error) {
-    console.error("=================================");
-    console.error("ADMIN LOGIN ERROR");
+    console.error(
+      "================================="
+    );
+
+    console.error(
+      "ADMIN LOGIN ERROR"
+    );
+
     console.error(error);
-    console.error("=================================");
+
+    console.error(
+      "================================="
+    );
 
     return NextResponse.json(
       {
-        message: "Unable to login. Please try again.",
+        success: false,
+        message:
+          "Unable to login. Please try again.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: corsHeaders,
+      }
     );
   }
 }

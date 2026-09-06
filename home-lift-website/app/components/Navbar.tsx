@@ -36,7 +36,7 @@ export default function Navbar() {
           className="flex shrink-0 items-center"
         >
           <img
-            src="/images/Company og img.jpeg"
+            src="/images/Company-og-img.jpeg"
             alt="KVM Home Lift"
             className="h-14 w-14 rounded-full border-2 border-white object-contain"
           />

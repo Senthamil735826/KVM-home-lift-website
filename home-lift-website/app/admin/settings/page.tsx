@@ -262,65 +262,100 @@ export default function SettingsPage() {
      CHANGE PASSWORD
   ========================================================= */
 
-  const handlePasswordChange =
-    async () => {
-      try {
-        setSaving(true);
-        setSaved(false);
-        setError("");
+    const handlePasswordChange = async () => {
+    try {
+      setSaving(true);
+      setSaved(false);
+      setError("");
 
-        const response = await fetch(
-          "/api/admin/settings",
-          {
-            method: "PATCH",
-            credentials: "include",
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-            body: JSON.stringify(
-              security
-            ),
-          }
-        );
-
-        const data =
-          await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message ||
-              "Failed to change password."
-          );
-        }
-
-        setSecurity({
-          currentPassword: "",
-          newPassword: "",
-          confirmPassword: "",
-        });
-
-        setSaved(true);
-
-        window.setTimeout(() => {
-          setSaved(false);
-        }, 3000);
-      } catch (err) {
-        console.error(
-          "Password change error:",
-          err
-        );
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to change password."
-        );
-      } finally {
-        setSaving(false);
+      // Validate fields
+      if (!security.currentPassword) {
+        setError("Please enter your current password.");
+        return;
       }
-    };
 
+      if (!security.newPassword) {
+        setError("Please enter a new password.");
+        return;
+      }
+
+      if (security.newPassword.length < 6) {
+        setError(
+          "New password must be at least 6 characters."
+        );
+        return;
+      }
+
+      if (!security.confirmPassword) {
+        setError("Please confirm your new password.");
+        return;
+      }
+
+      if (
+        security.newPassword !==
+        security.confirmPassword
+      ) {
+        setError("New passwords do not match.");
+        return;
+      }
+
+      // IMPORTANT:
+      // Password change uses /api/admin/change-password
+      const response = await fetch(
+        "/api/admin/change-password",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            currentPassword:
+              security.currentPassword,
+
+            newPassword:
+              security.newPassword,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to change password."
+        );
+      }
+
+      // Clear password fields
+      setSecurity({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+
+      setSaved(true);
+
+      window.setTimeout(() => {
+        setSaved(false);
+      }, 3000);
+    } catch (err) {
+      console.error(
+        "Password change error:",
+        err
+      );
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to change password."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+  
   /* =========================================================
      LOGOUT
   ========================================================= */
