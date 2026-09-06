@@ -129,14 +129,14 @@ export default function Footer() {
 
               {/* Email */}
               <a
-                href="mailto:Senthamil735826@gmail.com"
+                href="mailto:kvmhomelift@gmail.com"
                 className="flex items-center gap-3 transition hover:text-white"
               >
                 <Mail
                   size={18}
                   className="shrink-0 text-amber-500"
                 />
-                <span>senthamil735826@gmail.com</span>
+                <span>kvmhomelift@gmail.com</span>
               </a>
 
               {/* Location */}

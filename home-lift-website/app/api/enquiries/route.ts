@@ -45,8 +45,6 @@ type EnquiryStatus =
 /* =========================================================
    GET
    /api/enquiries
-
-   Get all enquiries
 ========================================================= */
 
 export async function GET() {
@@ -65,11 +63,15 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("GET enquiries error:", error);
+    console.error(
+      "GET enquiries error:",
+      error
+    );
 
     return NextResponse.json(
       {
-        message: "Failed to load enquiries.",
+        message:
+          "Failed to load enquiries.",
       },
       {
         status: 500,
@@ -82,7 +84,7 @@ export async function GET() {
    POST
    /api/enquiries
 
-   Create a new enquiry
+   Create new enquiry
 ========================================================= */
 
 export async function POST(
@@ -115,14 +117,15 @@ export async function POST(
       body.message || ""
     ).trim();
 
-    /* -------------------------
-       Validation
-    ------------------------- */
+    /* =====================================================
+       VALIDATION
+    ===================================================== */
 
     if (!name) {
       return NextResponse.json(
         {
-          message: "Name is required.",
+          message:
+            "Name is required.",
         },
         {
           status: 400,
@@ -133,7 +136,8 @@ export async function POST(
     if (!phone) {
       return NextResponse.json(
         {
-          message: "Phone number is required.",
+          message:
+            "Phone number is required.",
         },
         {
           status: 400,
@@ -144,7 +148,8 @@ export async function POST(
     if (!requirement) {
       return NextResponse.json(
         {
-          message: "Requirement is required.",
+          message:
+            "Requirement is required.",
         },
         {
           status: 400,
@@ -152,29 +157,69 @@ export async function POST(
       );
     }
 
-    /* -------------------------
-       Create enquiry
-    ------------------------- */
+    /* =====================================================
+       CREATE ENQUIRY
+
+       CURRENT_TIMESTAMP AT TIME ZONE
+       'Asia/Kolkata' gives Indian local time.
+    ===================================================== */
 
     const enquiry =
-      await prisma.enquiry.create({
-        data: {
-          name,
-          phone,
-          email,
-          address,
-          requirement,
-          message,
-          status: "New",
-        },
-      });
+      await prisma.$queryRaw<
+        Array<{
+          id: number;
+          name: string;
+          phone: string;
+          email: string;
+          address: string;
+          requirement: string;
+          message: string;
+          status: string;
+          createdAt: Date;
+          updatedAt: Date;
+        }>
+      >`
+        INSERT INTO "Enquiry" (
+          "name",
+          "phone",
+          "email",
+          "address",
+          "requirement",
+          "message",
+          "status",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          ${name},
+          ${phone},
+          ${email},
+          ${address},
+          ${requirement},
+          ${message},
+          ${"New"},
+          CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata',
+          CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata'
+        )
+        RETURNING
+          "id",
+          "name",
+          "phone",
+          "email",
+          "address",
+          "requirement",
+          "message",
+          "status",
+          "createdAt",
+          "updatedAt"
+      `;
 
     return NextResponse.json(
       {
         success: true,
         message:
           "Enquiry submitted successfully.",
-        enquiry,
+        enquiry: enquiry[0],
       },
       {
         status: 201,
@@ -216,9 +261,9 @@ export async function PATCH(
     const status =
       body.status as EnquiryStatus;
 
-    /* -------------------------
-       Validate ID
-    ------------------------- */
+    /* =====================================================
+       VALIDATE ID
+    ===================================================== */
 
     if (!Number.isFinite(id)) {
       return NextResponse.json(
@@ -232,9 +277,9 @@ export async function PATCH(
       );
     }
 
-    /* -------------------------
-       Validate status
-    ------------------------- */
+    /* =====================================================
+       VALIDATE STATUS
+    ===================================================== */
 
     const validStatuses: EnquiryStatus[] = [
       "New",
@@ -255,9 +300,9 @@ export async function PATCH(
       );
     }
 
-    /* -------------------------
-       Check enquiry
-    ------------------------- */
+    /* =====================================================
+       CHECK ENQUIRY
+    ===================================================== */
 
     const existingEnquiry =
       await prisma.enquiry.findUnique({
@@ -278,26 +323,52 @@ export async function PATCH(
       );
     }
 
-    /* -------------------------
-       Update status
-    ------------------------- */
+    /* =====================================================
+       UPDATE STATUS
+
+       updatedAt uses Indian time.
+    ===================================================== */
 
     const enquiry =
-      await prisma.enquiry.update({
-        where: {
-          id,
-        },
-        data: {
-          status,
-        },
-      });
+      await prisma.$queryRaw<
+        Array<{
+          id: number;
+          name: string;
+          phone: string;
+          email: string;
+          address: string;
+          requirement: string;
+          message: string;
+          status: string;
+          createdAt: Date;
+          updatedAt: Date;
+        }>
+      >`
+        UPDATE "Enquiry"
+        SET
+          "status" = ${status},
+          "updatedAt" =
+            CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata'
+        WHERE "id" = ${id}
+        RETURNING
+          "id",
+          "name",
+          "phone",
+          "email",
+          "address",
+          "requirement",
+          "message",
+          "status",
+          "createdAt",
+          "updatedAt"
+      `;
 
     return NextResponse.json(
       {
         success: true,
         message:
           "Status updated successfully.",
-        enquiry,
+        enquiry: enquiry[0],
       },
       {
         status: 200,
@@ -324,8 +395,6 @@ export async function PATCH(
 /* =========================================================
    DELETE
    /api/enquiries?id=123
-
-   Delete an enquiry
 ========================================================= */
 
 export async function DELETE(
@@ -333,14 +402,12 @@ export async function DELETE(
 ) {
   try {
     const id = Number(
-      request.nextUrl.searchParams.get(
-        "id"
-      )
+      request.nextUrl.searchParams.get("id")
     );
 
-    /* -------------------------
-       Validate ID
-    ------------------------- */
+    /* =====================================================
+       VALIDATE ID
+    ===================================================== */
 
     if (!Number.isFinite(id)) {
       return NextResponse.json(
@@ -354,9 +421,9 @@ export async function DELETE(
       );
     }
 
-    /* -------------------------
-       Check enquiry
-    ------------------------- */
+    /* =====================================================
+       CHECK ENQUIRY
+    ===================================================== */
 
     const existingEnquiry =
       await prisma.enquiry.findUnique({
@@ -377,9 +444,9 @@ export async function DELETE(
       );
     }
 
-    /* -------------------------
-       Delete enquiry
-    ------------------------- */
+    /* =====================================================
+       DELETE ENQUIRY
+    ===================================================== */
 
     await prisma.enquiry.delete({
       where: {

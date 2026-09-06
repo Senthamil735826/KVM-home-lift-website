@@ -47,7 +47,6 @@ export default function Navbar() {
         ==================================================== */}
 
         <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
-
           {navItems.map((item) => (
             <a
               key={item.name}
@@ -57,7 +56,6 @@ export default function Navbar() {
               {item.name}
             </a>
           ))}
-
         </nav>
 
         {/* ===================================================
@@ -102,17 +100,27 @@ export default function Navbar() {
             />
           )}
         </button>
-
       </div>
+
+      {/* =====================================================
+          MOBILE MENU OVERLAY
+      ====================================================== */}
+
+      {open && (
+        <div
+          className="fixed inset-0 top-20 bg-black/50 lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
 
       {/* =====================================================
           MOBILE NAVIGATION
       ====================================================== */}
 
       {open && (
-        <div className="border-t border-white/10 bg-slate-950 lg:hidden">
+        <div className="absolute right-0 top-20 w-[80%] max-w-[320px] overflow-hidden rounded-bl-2xl border-l border-t border-white/10 bg-slate-950 shadow-2xl lg:hidden">
 
-          <nav className="mx-auto flex max-w-7xl flex-col px-5 pb-5">
+          <nav className="flex flex-col px-5 pb-5">
 
             {/* =================================================
                 MOBILE NAV LINKS

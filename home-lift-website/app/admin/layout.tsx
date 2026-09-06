@@ -224,12 +224,12 @@ export default function AdminLayout({
 
             <div className="flex items-center gap-3">
 
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500">
-
-                <span className="text-lg font-black text-slate-950">
-                  K
-                </span>
-
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white">
+                <img
+                  src="/images/Company og img.jpeg"
+                  alt="KVM Home Lift"
+                  className="h-full w-full object-contain p-1"
+                />
               </div>
 
               <div>
@@ -378,12 +378,12 @@ export default function AdminLayout({
 
             <div className="flex items-center gap-3">
 
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500">
-
-                <span className="font-black text-slate-950">
-                  K
-                </span>
-
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white">
+                <img
+                  src="/images/Company og img.jpeg"
+                  alt="KVM Home Lift"
+                  className="h-full w-full object-contain p-1"
+                />
               </div>
 
               <div>

@@ -85,8 +85,7 @@ export default function Hero() {
             <button
               type="button"
               onClick={handleProductsClick}
-              className="relative z-50 inline-flex w-full items-center justify-center rounded-full border border-white/30 px-7 py-4 font-semibold text-white transition-all duration-200 hover:border-white hover:bg-white/10 active:scale-[0.98] sm:w-auto"
-            >
+              className="relative z-50 inline-flex w-full items-center justify-center rounded-full border border-white/30 px-7 py-4 font-semibold text-white transition-all duration-200 hover:border-white hover:bg-white/10 active:scale-[0.98] sm:w-auto">
               Explore Products
             </button>
 

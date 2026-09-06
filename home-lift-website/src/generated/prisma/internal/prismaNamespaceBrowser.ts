@@ -54,7 +54,8 @@ export const ModelName = {
   Product: 'Product',
   Project: 'Project',
   Enquiry: 'Enquiry',
-  Admin: 'Admin'
+  Admin: 'Admin',
+  CompanySettings: 'CompanySettings'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -122,11 +123,29 @@ export const AdminScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   name: 'name',
+  phone: 'phone',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type AdminScalarFieldEnum = (typeof AdminScalarFieldEnum)[keyof typeof AdminScalarFieldEnum]
+
+
+export const CompanySettingsScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  phone: 'phone',
+  email: 'email',
+  address: 'address',
+  emailNewEnquiry: 'emailNewEnquiry',
+  smsNewEnquiry: 'smsNewEnquiry',
+  emailSiteVisit: 'emailSiteVisit',
+  smsSiteVisit: 'smsSiteVisit',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CompanySettingsScalarFieldEnum = (typeof CompanySettingsScalarFieldEnum)[keyof typeof CompanySettingsScalarFieldEnum]
 
 
 export const SortOrder = {

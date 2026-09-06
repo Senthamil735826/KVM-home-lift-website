@@ -61,3 +61,8 @@ export type Enquiry = Prisma.EnquiryModel
  * 
  */
 export type Admin = Prisma.AdminModel
+/**
+ * Model CompanySettings
+ * 
+ */
+export type CompanySettings = Prisma.CompanySettingsModel
