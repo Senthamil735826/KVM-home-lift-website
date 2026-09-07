@@ -73,6 +73,21 @@ const adminEmail =
 
 /* =========================================================
    SEND NEW ENQUIRY EMAIL
+
+   When a customer submits a new enquiry, the system
+   automatically sends an email notification to the
+   admin Gmail account.
+
+   The email contains:
+     - Customer name
+     - Phone number
+     - Email
+     - Address
+     - Requirement
+     - Message
+
+   This helps the admin instantly know when a new enquiry
+   is received without manually checking the dashboard.
 ========================================================= */
 
 async function sendNewEnquiryEmail(
