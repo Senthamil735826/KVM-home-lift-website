@@ -87,164 +87,166 @@ export default function Dashboard() {
   const [error, setError] =
     useState("");
 
-      /* ============================================================
-        LOAD DASHBOARD DATA
-      ============================================================ */
-
-      const loadDashboardData = useCallback(async () => {
-        try {
-          setLoading(true);
-          setError("");
-
-          /*
-          * Fetch each API independently.
-          * This prevents one failed request from breaking
-          * the entire dashboard.
-          */
-
-          const enquiriesResponse = await fetch(
-            "/api/enquiries",
-            {
-              method: "GET",
-              cache: "no-store",
-              headers: {
-                Accept: "application/json",
-              },
-            }
-          );
-
-          /* ======================================================
-            ENQUIRIES
-          ====================================================== */
-
-          if (!enquiriesResponse.ok) {
-            throw new Error(
-              `Failed to load enquiries: ${enquiriesResponse.status}`
-            );
-          }
-
-          const enquiriesData =
-            await enquiriesResponse.json();
-
-          if (Array.isArray(enquiriesData)) {
-            setEnquiries(enquiriesData);
-          } else if (
-            Array.isArray(enquiriesData?.enquiries)
-          ) {
-            setEnquiries(
-              enquiriesData.enquiries
-            );
-          } else if (
-            Array.isArray(enquiriesData?.data)
-          ) {
-            setEnquiries(
-              enquiriesData.data
-            );
-          } else {
-            setEnquiries([]);
-          }
-
-          /* ======================================================
-            PRODUCTS
-          ====================================================== */
-
-          const productsResponse = await fetch(
-            "/api/products",
-            {
-              method: "GET",
-              cache: "no-store",
-              headers: {
-                Accept: "application/json",
-              },
-            }
-          );
-
-          if (productsResponse.ok) {
-            const productsData =
-              await productsResponse.json();
-
-            if (Array.isArray(productsData)) {
-              setProductCount(
-                productsData.length
-              );
-            } else if (
-              Array.isArray(productsData?.products)
-            ) {
-              setProductCount(
-                productsData.products.length
-              );
-            } else if (
-              Array.isArray(productsData?.data)
-            ) {
-              setProductCount(
-                productsData.data.length
-              );
-            } else {
-              setProductCount(0);
-            }
-          } else {
-            console.error(
-              "Failed to load products:",
-              productsResponse.status
-            );
-
-            setProductCount(0);
-          }
-        } catch (err) {
-          console.error(
-            "Dashboard error:",
-            err
-          );
-
-          /*
-          * Keep the existing dashboard data if a
-          * temporary fetch failure happens.
-          */
-
-          setError(
-            "Unable to refresh dashboard data."
-          );
-        } finally {
-          setLoading(false);
-        }
-      }, []);
-
   /* ============================================================
-      INITIAL LOAD + AUTO REFRESH
-    ============================================================ */
-      useEffect(() => {
-        let isMounted = true;
+     LOAD DASHBOARD DATA
+  ============================================================ */
 
-        const load = async () => {  
-          if (!isMounted) return;
-          await loadDashboardData();
-        };
+  const loadDashboardData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-        load();
+      /*
+       * Fetch each API independently.
+       * This prevents one failed request from breaking
+       * the entire dashboard.
+       */
 
-        const handleVisibilityChange = () => {
-          if (
-            document.visibilityState === "visible" &&
-            isMounted
-          ) {
-            load();
-          }
-        };
+      const enquiriesResponse = await fetch(
+        "/api/enquiries",
+        {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            Accept: "application/json",
+          },
+        }
+      );
 
-        document.addEventListener(
-          "visibilitychange",
-          handleVisibilityChange
+      /* ======================================================
+         ENQUIRIES
+      ====================================================== */
+
+      if (!enquiriesResponse.ok) {
+        throw new Error(
+          `Failed to load enquiries: ${enquiriesResponse.status}`
+        );
+      }
+
+      const enquiriesData =
+        await enquiriesResponse.json();
+
+      if (Array.isArray(enquiriesData)) {
+        setEnquiries(enquiriesData);
+      } else if (
+        Array.isArray(enquiriesData?.enquiries)
+      ) {
+        setEnquiries(
+          enquiriesData.enquiries
+        );
+      } else if (
+        Array.isArray(enquiriesData?.data)
+      ) {
+        setEnquiries(
+          enquiriesData.data
+        );
+      } else {
+        setEnquiries([]);
+      }
+
+      /* ======================================================
+         PRODUCTS
+      ====================================================== */
+
+      const productsResponse = await fetch(
+        "/api/products",
+        {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            Accept: "application/json",
+          },
+        }
+      );
+
+      if (productsResponse.ok) {
+        const productsData =
+          await productsResponse.json();
+
+        if (Array.isArray(productsData)) {
+          setProductCount(
+            productsData.length
+          );
+        } else if (
+          Array.isArray(productsData?.products)
+        ) {
+          setProductCount(
+            productsData.products.length
+          );
+        } else if (
+          Array.isArray(productsData?.data)
+        ) {
+          setProductCount(
+            productsData.data.length
+          );
+        } else {
+          setProductCount(0);
+        }
+      } else {
+        console.error(
+          "Failed to load products:",
+          productsResponse.status
         );
 
-        return () => {
-          isMounted = false;
+        setProductCount(0);
+      }
+    } catch (err) {
+      console.error(
+        "Dashboard error:",
+        err
+      );
 
-          document.removeEventListener(
-            "visibilitychange",
-            handleVisibilityChange
-          );
-        };
-      }, [loadDashboardData]);
+      /*
+       * Keep the existing dashboard data if a
+       * temporary fetch failure happens.
+       */
+
+      setError(
+        "Unable to refresh dashboard data."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /* ============================================================
+     INITIAL LOAD + AUTO REFRESH
+  ============================================================ */
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const load = async () => {
+      if (!isMounted) return;
+
+      await loadDashboardData();
+    };
+
+    load();
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "visible" &&
+        isMounted
+      ) {
+        load();
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      isMounted = false;
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, [loadDashboardData]);
 
   /* ============================================================
      COUNTS
@@ -319,6 +321,18 @@ export default function Dashboard() {
 
   /* ============================================================
      DATE FORMATTER
+
+     DATE ONLY.
+
+     NO:
+     - TIME
+     - TIMEZONE
+     - HOUR
+     - MINUTE
+     - SECOND
+
+     Example:
+     07 Sep 2026
   ============================================================ */
 
   const formatDate = (
@@ -335,101 +349,128 @@ export default function Dashboard() {
       return "Date unavailable";
     }
 
-    let date: Date;
+    /*
+     * If API returns a string such as:
+     *
+     * 2026-09-07
+     *
+     * or:
+     *
+     * 2026-09-07T03:30:00.000Z
+     *
+     * take ONLY the YYYY-MM-DD part.
+     *
+     * This avoids timezone conversion completely.
+     */
+
+    if (
+      typeof rawDate === "string"
+    ) {
+      const value =
+        rawDate.trim();
+
+      const match =
+        value.match(
+          /^(\d{4})-(\d{2})-(\d{2})/
+        );
+
+      if (match) {
+        const year =
+          Number(match[1]);
+
+        const month =
+          Number(match[2]);
+
+        const day =
+          Number(match[3]);
+
+        const monthName =
+          [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+          ][month - 1];
+
+        if (
+          monthName &&
+          day >= 1 &&
+          day <= 31
+        ) {
+          return `${String(day).padStart(
+            2,
+            "0"
+          )} ${monthName} ${year}`;
+        }
+      }
+
+      /*
+       * Fallback for non-standard date strings.
+       */
+
+      const parsed =
+        new Date(value);
+
+      if (
+        !Number.isNaN(
+          parsed.getTime()
+        )
+      ) {
+        return parsed.toLocaleDateString(
+          "en-IN",
+          {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }
+        );
+      }
+
+      return "Date unavailable";
+    }
+
+    /*
+     * Number timestamp fallback.
+     */
 
     if (
       typeof rawDate === "number"
     ) {
-      /*
-       * Supports both:
-       *
-       * seconds
-       * milliseconds
-       */
-
-      date = new Date(
+      const timestamp =
         rawDate < 10000000000
           ? rawDate * 1000
-          : rawDate
-      );
-    } else {
-      let value =
-        String(rawDate).trim();
+          : rawDate;
 
-      /*
-       * SQL date:
-       *
-       * 2026-09-05 16:31:37
-       */
-
-      if (
-        /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(
-          value
-        )
-      ) {
-        value =
-          value.replace(
-            " ",
-            "T"
-          );
-      }
-
-      date = new Date(value);
-
-      /*
-       * Date only:
-       *
-       * 2026-09-05
-       */
+      const parsed =
+        new Date(timestamp);
 
       if (
         Number.isNaN(
-          date.getTime()
-        ) &&
-        /^\d{4}-\d{2}-\d{2}$/.test(
-          value
+          parsed.getTime()
         )
       ) {
-        const [
-          year,
-          month,
-          day,
-        ] = value
-          .split("-")
-          .map(Number);
-
-        date = new Date(
-          year,
-          month - 1,
-          day
-        );
+        return "Date unavailable";
       }
+
+      return parsed.toLocaleDateString(
+        "en-IN",
+        {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }
+      );
     }
 
-    if (
-      Number.isNaN(
-        date.getTime()
-      )
-    ) {
-      return "Date unavailable";
-    }
-
-    return date.toLocaleString(
-      "en-IN",
-      {
-        day: "2-digit",
-
-        month: "short",
-
-        year: "numeric",
-
-        hour: "2-digit",
-
-        minute: "2-digit",
-
-        hour12: true,
-      }
-    );
+    return "Date unavailable";
   };
 
   /* ============================================================
@@ -616,30 +657,24 @@ export default function Dashboard() {
 
         {/* ====================================================
             STAT BOXES
-
-            MOBILE:
-            2 × 2 SQUARE
-
-            DESKTOP:
-            4 × 1
         ==================================================== */}
 
         <section className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:mt-8 lg:grid-cols-4 lg:gap-5">
 
           {stats.map(
             (stat) => {
+
               const Icon =
                 stat.icon;
 
               return (
+
                 <div
                   key={
                     stat.title
                   }
                   className="aspect-square rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:aspect-auto sm:p-6"
                 >
-
-                  {/* ICON */}
 
                   <div className="flex items-center justify-between">
 
@@ -659,21 +694,20 @@ export default function Dashboard() {
 
                   </div>
 
-                  {/* TITLE */}
-
                   <p className="mt-4 text-xs font-medium text-slate-500 sm:mt-5 sm:text-sm">
                     {stat.title}
                   </p>
 
-                  {/* VALUE */}
-
                   <p className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
+
                     {loading
                       ? "—"
                       : stat.value}
+
                   </p>
 
                 </div>
+
               );
             }
           )}
@@ -685,9 +719,11 @@ export default function Dashboard() {
         ==================================================== */}
 
         {error && (
+
           <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </div>
+
         )}
 
         {/* ====================================================
@@ -771,7 +807,7 @@ export default function Dashboard() {
           ) : (
 
             /* ==================================================
-               EXCEL STYLE TABLE
+               TABLE
             ================================================== */
 
             <div className="overflow-x-auto">
@@ -828,11 +864,13 @@ export default function Dashboard() {
                           </p>
 
                           {enquiry.email && (
+
                             <p className="mt-1 text-xs text-slate-400">
                               {
                                 enquiry.email
                               }
                             </p>
+
                           )}
 
                         </td>
@@ -851,7 +889,7 @@ export default function Dashboard() {
                             "—"}
                         </td>
 
-                        {/* DATE */}
+                        {/* DATE ONLY */}
 
                         <td className="whitespace-nowrap px-6 py-5 text-sm text-slate-500">
                           {formatDate(
@@ -868,8 +906,10 @@ export default function Dashboard() {
                               enquiry.status
                             )}`}
                           >
+
                             {enquiry.status ||
                               "New"}
+
                           </span>
 
                         </td>
