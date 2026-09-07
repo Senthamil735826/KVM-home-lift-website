@@ -108,8 +108,8 @@ export default function EnquiriesPage() {
   }, [loadEnquiries]);
 
   /* =========================================================
-     DATE / TIME HANDLING
-     
+     DATE HANDLING (date only — no time shown anywhere)
+
      IMPORTANT:
      Database timestamps are normally UTC.
      Convert them explicitly to Asia/Kolkata.
@@ -132,19 +132,6 @@ export default function EnquiriesPage() {
       return null;
     }
 
-    /*
-     * If the timestamp has no timezone information,
-     * treat it as UTC.
-     *
-     * Example:
-     * 2026-09-07T06:50:00
-     *
-     * becomes:
-     * 2026-09-07T06:50:00Z
-     *
-     * Then it correctly converts to:
-     * 12:20 PM IST
-     */
     const hasTimezone =
       /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
 
@@ -173,30 +160,6 @@ export default function EnquiriesPage() {
   };
 
   /* =========================================================
-     FULL DATE + TIME
-  ========================================================= */
-
-  const formatDate = (
-    date: string | Date | null | undefined
-  ) => {
-    const parsedDate = parseDate(date);
-
-    if (!parsedDate) {
-      return "Date unavailable";
-    }
-
-    return new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    }).format(parsedDate);
-  };
-
-  /* =========================================================
      DATE ONLY
   ========================================================= */
 
@@ -214,27 +177,6 @@ export default function EnquiriesPage() {
       day: "2-digit",
       month: "short",
       year: "numeric",
-    }).format(parsedDate);
-  };
-
-  /* =========================================================
-     TIME ONLY - IST
-  ========================================================= */
-
-  const formatTimeOnly = (
-    date: string | Date | null | undefined
-  ) => {
-    const parsedDate = parseDate(date);
-
-    if (!parsedDate) {
-      return "";
-    }
-
-    return new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
     }).format(parsedDate);
   };
 
@@ -398,7 +340,7 @@ export default function EnquiriesPage() {
       return;
     }
 
-    const date = formatDate(
+    const date = formatDateOnly(
       enquiry.createdAt
     );
 
@@ -571,7 +513,7 @@ Address: ${
       enquiry.address ||
       "Not provided"
     }
-Date: ${formatDate(
+Date: ${formatDateOnly(
       enquiry.createdAt
     )}
 Status: ${enquiry.status}
@@ -1059,12 +1001,6 @@ ${
                           )}
                         </p>
 
-                        <p className="mt-1 text-xs font-medium text-slate-500">
-                          {formatTimeOnly(
-                            enquiry.createdAt
-                          )}
-                        </p>
-
                       </div>
 
                       <ChevronDown
@@ -1171,7 +1107,7 @@ ${
                             </div>
 
                             <p className="mt-2 font-semibold text-slate-950">
-                              {formatDate(
+                              {formatDateOnly(
                                 enquiry.createdAt
                               )}
                             </p>
