@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "KVM Home Lift",
   description: "KVM Home Lift",
   icons: {
-    icon: "/images/icon-removebg-preview.png",
+    icon: "/images/Company-og-img.jpeg",
   },
 };
 
