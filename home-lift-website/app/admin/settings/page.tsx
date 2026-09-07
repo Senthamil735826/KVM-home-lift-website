@@ -4,11 +4,8 @@ import { useEffect, useState } from "react";
 import {
   User,
   Building2,
-  Shield,
   Bell,
   Save,
-  Eye,
-  EyeOff,
   LogOut,
   Mail,
   Phone,
@@ -20,7 +17,6 @@ import {
 type Section =
   | "profile"
   | "company"
-  | "security"
   | "notifications";
 
 type Profile = {
@@ -38,12 +34,6 @@ type Company = {
   smsNewEnquiry: boolean;
   emailSiteVisit: boolean;
   smsSiteVisit: boolean;
-};
-
-type Security = {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
 };
 
 const emptyCompany: Company = {
@@ -73,9 +63,6 @@ export default function SettingsPage() {
   const [error, setError] =
     useState("");
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
   const [profile, setProfile] =
     useState<Profile>({
       name: "",
@@ -85,13 +72,6 @@ export default function SettingsPage() {
 
   const [company, setCompany] =
     useState<Company>(emptyCompany);
-
-  const [security, setSecurity] =
-    useState<Security>({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
 
   /* =========================================================
      LOAD SETTINGS
@@ -178,6 +158,11 @@ export default function SettingsPage() {
 
   /* =========================================================
      SAVE PROFILE / COMPANY / NOTIFICATIONS
+
+     Whenever a settings update is saved here (profile,
+     company info, or notification preferences), the backend
+     should send an email notification to our admin mail
+     so we know an update was made.
   ========================================================= */
 
   const handleSave = async () => {
@@ -259,104 +244,6 @@ export default function SettingsPage() {
   };
 
   /* =========================================================
-     CHANGE PASSWORD
-  ========================================================= */
-
-    const handlePasswordChange = async () => {
-    try {
-      setSaving(true);
-      setSaved(false);
-      setError("");
-
-      // Validate fields
-      if (!security.currentPassword) {
-        setError("Please enter your current password.");
-        return;
-      }
-
-      if (!security.newPassword) {
-        setError("Please enter a new password.");
-        return;
-      }
-
-      if (security.newPassword.length < 6) {
-        setError(
-          "New password must be at least 6 characters."
-        );
-        return;
-      }
-
-      if (!security.confirmPassword) {
-        setError("Please confirm your new password.");
-        return;
-      }
-
-      if (
-        security.newPassword !==
-        security.confirmPassword
-      ) {
-        setError("New passwords do not match.");
-        return;
-      }
-
-      // IMPORTANT:
-      // Password change uses /api/admin/change-password
-      const response = await fetch(
-        "/api/admin/change-password",
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            currentPassword:
-              security.currentPassword,
-
-            newPassword:
-              security.newPassword,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-            "Failed to change password."
-        );
-      }
-
-      // Clear password fields
-      setSecurity({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-
-      setSaved(true);
-
-      window.setTimeout(() => {
-        setSaved(false);
-      }, 3000);
-    } catch (err) {
-      console.error(
-        "Password change error:",
-        err
-      );
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to change password."
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-  
-  /* =========================================================
      LOGOUT
   ========================================================= */
 
@@ -389,13 +276,6 @@ export default function SettingsPage() {
       description:
         "Manage company information",
       icon: Building2,
-    },
-    {
-      id: "security" as const,
-      title: "Security",
-      description:
-        "Manage password and security",
-      icon: Shield,
     },
     {
       id: "notifications" as const,
@@ -678,113 +558,6 @@ export default function SettingsPage() {
               </section>
             )}
 
-            {/* SECURITY */}
-
-            {activeSection ===
-              "security" && (
-              <section className="p-5 sm:p-7">
-                <div className="mb-6">
-                  <h2 className="text-xl font-bold text-slate-950">
-                    Security
-                  </h2>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    Change your admin password.
-                  </p>
-                </div>
-
-                <div className="max-w-xl space-y-5">
-
-                  <PasswordField
-                    label="Current Password"
-                    value={
-                      security.currentPassword
-                    }
-                    show={
-                      showPassword
-                    }
-                    onToggle={() =>
-                      setShowPassword(
-                        !showPassword
-                      )
-                    }
-                    onChange={(value) =>
-                      setSecurity({
-                        ...security,
-                        currentPassword:
-                          value,
-                      })
-                    }
-                  />
-
-                  <PasswordField
-                    label="New Password"
-                    value={
-                      security.newPassword
-                    }
-                    show={
-                      showPassword
-                    }
-                    onToggle={() =>
-                      setShowPassword(
-                        !showPassword
-                      )
-                    }
-                    onChange={(value) =>
-                      setSecurity({
-                        ...security,
-                        newPassword:
-                          value,
-                      })
-                    }
-                  />
-
-                  <PasswordField
-                    label="Confirm New Password"
-                    value={
-                      security.confirmPassword
-                    }
-                    show={
-                      showPassword
-                    }
-                    onToggle={() =>
-                      setShowPassword(
-                        !showPassword
-                      )
-                    }
-                    onChange={(value) =>
-                      setSecurity({
-                        ...security,
-                        confirmPassword:
-                          value,
-                      })
-                    }
-                  />
-
-                </div>
-
-                <div className="mt-6">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={
-                      handlePasswordChange
-                    }
-                    className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-bold text-white transition hover:bg-amber-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {saving && (
-                      <Loader2
-                        size={18}
-                        className="animate-spin"
-                      />
-                    )}
-
-                    Change Password
-                  </button>
-                </div>
-              </section>
-            )}
-
             {/* NOTIFICATIONS */}
 
             {activeSection ===
@@ -872,42 +645,39 @@ export default function SettingsPage() {
 
             {/* SAVE BAR */}
 
-            {activeSection !==
-              "security" && (
-              <div className="flex flex-col gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="flex flex-col gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
 
-                {saved ? (
-                  <div className="flex items-center gap-2 text-sm font-semibold text-green-600">
-                    <CheckCircle
-                      size={18}
-                    />
-                    Settings saved successfully.
-                  </div>
+              {saved ? (
+                <div className="flex items-center gap-2 text-sm font-semibold text-green-600">
+                  <CheckCircle
+                    size={18}
+                  />
+                  Settings saved successfully.
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Changes are saved to the database.
+                </p>
+              )}
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-bold text-white transition hover:bg-amber-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2
+                    size={18}
+                    className="animate-spin"
+                  />
                 ) : (
-                  <p className="text-xs text-slate-400">
-                    Changes are saved to the database.
-                  </p>
+                  <Save size={18} />
                 )}
 
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={handleSave}
-                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-6 text-sm font-bold text-white transition hover:bg-amber-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saving ? (
-                    <Loader2
-                      size={18}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Save size={18} />
-                  )}
-
-                  Save Changes
-                </button>
-              </div>
-            )}
+                Save Changes
+              </button>
+            </div>
 
           </main>
         </div>
@@ -959,59 +729,6 @@ function Field({
             icon ? "pl-11" : "px-4"
           }`}
         />
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================
-   PASSWORD FIELD
-========================================================= */
-
-function PasswordField({
-  label,
-  value,
-  show,
-  onToggle,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  show: boolean;
-  onToggle: () => void;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <label className="mb-2 block text-sm font-semibold text-slate-700">
-        {label}
-      </label>
-
-      <div className="relative">
-        <input
-          type={
-            show
-              ? "text"
-              : "password"
-          }
-          value={value}
-          onChange={(e) =>
-            onChange(e.target.value)
-          }
-          className="min-h-[48px] w-full rounded-xl border border-slate-200 px-4 pr-12 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
-        />
-
-        <button
-          type="button"
-          onClick={onToggle}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 hover:text-slate-700"
-        >
-          {show ? (
-            <EyeOff size={18} />
-          ) : (
-            <Eye size={18} />
-          )}
-        </button>
       </div>
     </div>
   );
