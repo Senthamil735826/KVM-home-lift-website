@@ -1,0 +1,57 @@
+name: kvm_admin_app
+description: "KVM Home Lift — Admin App (Enquiries, Products & Projects manager)"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+
+  # Networking — dio handles JSON + cookies together, which the
+  # admin API needs since the web version uses session cookies
+  # (credentials: "include") rather than a bearer token.
+  dio: ^5.4.3
+  dio_cookie_manager: ^3.1.1
+  cookie_jar: ^4.0.8
+
+  # Local storage — remembers "logged in" state & base URL setting
+  shared_preferences: ^2.2.3
+
+  # State management — simple, beginner-friendly, easy to maintain
+  provider: ^6.1.2
+
+  # Nice date formatting (matches "createdAt" from the API)
+  intl: ^0.19.0
+
+  # Shows app version on the Settings screen
+  package_info_plus: ^8.0.0
+
+  # Pull-to-refresh + small UI niceties
+  flutter_launcher_icons: ^0.13.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/app_icon.png
+
+# ---------------------------------------------------------------
+# APP ICON
+# Run: flutter pub run flutter_launcher_icons
+# This generates all Android + iOS icon sizes from one image.
+# ---------------------------------------------------------------
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+  background_color_ios: "#FFFFFF"
