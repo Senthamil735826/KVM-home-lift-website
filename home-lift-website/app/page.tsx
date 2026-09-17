@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-
+import StructuredData from "./components/StructuredData";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Products from "./components/Products";
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <main>
+      <StructuredData />
       <Navbar />
       <Hero />
       <Products />
