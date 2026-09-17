@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   icons: {
     icon: "/images/Company-og-img.jpeg",
   },
+  verification: {
+    google: "XHDn3TZCwqP0hgf3u7XdF2pb3TNq1HScOX9k",
+  },
 };
 
 export const viewport: Viewport = {
