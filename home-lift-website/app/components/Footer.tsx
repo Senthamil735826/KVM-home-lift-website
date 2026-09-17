@@ -21,8 +21,9 @@ export default function Footer() {
             />
 
             <p className="mt-6 max-w-md leading-7 text-white/60">
-              Premium residential lift solutions from KVM Home Lift —
-              Elevator Manufacturing & Engineering.
+              KVM Home Lift provides residential home lift solutions in
+              Chennai, with a focus on safe design, professional
+              installation, reliable service and after-sales support.
             </p>
 
             {/* Phone Button */}
@@ -53,14 +54,14 @@ export default function Footer() {
                 href="#products"
                 className="transition hover:text-amber-500"
               >
-                Products
+                Home Lift Solutions
               </a>
 
               <a
                 href="#about"
                 className="transition hover:text-amber-500"
               >
-                About
+                About KVM Home Lift
               </a>
 
               <a
@@ -74,21 +75,21 @@ export default function Footer() {
                 href="#services"
                 className="transition hover:text-amber-500"
               >
-                Services
+                Home Lift Services
               </a>
 
               <a
                 href="#projects"
                 className="transition hover:text-amber-500"
               >
-                Projects
+                Residential Lift Projects
               </a>
 
               <a
                 href="#faq"
                 className="transition hover:text-amber-500"
               >
-                FAQ
+                Home Lift FAQ
               </a>
             </div>
           </div>
@@ -96,7 +97,7 @@ export default function Footer() {
           {/* CONTACT */}
           <div>
             <h3 className="font-bold text-white">
-              Contact Us
+              Contact KVM Home Lift
             </h3>
 
             <div className="mt-5 space-y-5 text-sm text-white/60">
@@ -145,10 +146,10 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 transition hover:text-white"
-                >
+              >
                 <MapPin
-                    size={18}
-                    className="shrink-0 text-amber-500"
+                  size={18}
+                  className="shrink-0 text-amber-500"
                 />
                 <span>Visit Our Location</span>
               </a>
