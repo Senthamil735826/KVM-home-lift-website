@@ -52,16 +52,17 @@ export default function Hero() {
 
           {/* Heading */}
           <h1 className="text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-8xl">
-            Elevate
+            KVM Home Lift
             <span className="block text-amber-400">
-              Your Lifestyle.
+              For Modern Homes.
             </span>
           </h1>
 
           {/* Description */}
           <p className="mt-7 max-w-xl text-lg leading-8 text-white/70">
-            Premium home lift solutions engineered for modern homes,
-            combining safety, comfort, elegant design and reliable service.
+            KVM Home Lift provides premium home lift solutions in Chennai,
+            combining safety, comfort, elegant design and reliable service for
+            modern homes.
           </p>
 
           {/* Buttons */}
