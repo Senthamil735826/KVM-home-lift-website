@@ -4,8 +4,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "KVM Home Lift",
   description: "KVM Home Lift",
+
   icons: {
     icon: "/images/Company-og-img.jpeg",
+  },
+
+  verification: {
+    google: "XHDn3TZCwqP0hgf3u7XdF2pb3TNq1HcDtNv1HScOX9k",
   },
 };
 
