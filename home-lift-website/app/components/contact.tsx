@@ -99,16 +99,17 @@ export default function Contact() {
         <div className="mb-10 text-center">
 
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-500">
-            Get In Touch
+            Contact KVM Home Lift
           </p>
 
           <h2 className="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
-            Request a Free Consultation
+            Request a Free Home Lift Consultation
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-slate-500">
-            Tell us about your home lift requirements.
-            Our team will contact you shortly.
+            Looking for a home lift in Chennai? Tell us about your
+            residential lift requirements, and the KVM Home Lift team
+            will contact you shortly.
           </p>
 
         </div>
@@ -276,7 +277,7 @@ export default function Contact() {
               name="message"
               value={form.message}
               onChange={handleChange}
-              placeholder="Tell us more about your requirement..."
+              placeholder="Tell us more about your home lift requirement..."
               rows={4}
               className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
             />
