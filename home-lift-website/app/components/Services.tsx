@@ -12,37 +12,37 @@ const steps = [
   {
     number: "01",
     icon: MapPin,
-    title: "Site Visit & Assessment",
+    title: "Site Visit & Home Assessment",
   },
   {
     number: "02",
     icon: Ruler,
-    title: "Measurement & Planning",
+    title: "Measurement & Lift Planning",
   },
   {
     number: "03",
     icon: PencilRuler,
-    title: "Design & Proposal",
+    title: "Lift Design & Proposal",
   },
   {
     number: "04",
     icon: Factory,
-    title: "Manufacturing",
+    title: "Home Lift Manufacturing",
   },
   {
     number: "05",
     icon: Wrench,
-    title: "Installation",
+    title: "Professional Installation",
   },
   {
     number: "06",
     icon: ClipboardCheck,
-    title: "Testing & Safety Check",
+    title: "Testing & Safety Inspection",
   },
   {
     number: "07",
     icon: Handshake,
-    title: "Handover & Support",
+    title: "Handover & After-Sales Support",
   },
 ];
 
@@ -50,21 +50,25 @@ export default function Services() {
   return (
     <section id="services" className="bg-white py-24">
       <div className="mx-auto max-w-7xl px-6">
+        {/* Section Header */}
         <div className="text-center">
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-600">
-            Our Process
+            Home Lift Installation & Services
           </p>
 
           <h2 className="mt-3 text-4xl font-bold md:text-5xl">
-            From site visit to handover.
+            From site assessment to professional handover.
           </h2>
 
           <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-600">
-            A structured process helps us understand your home, plan the
-            installation and deliver the lift with proper testing and support.
+            KVM Home Lift follows a structured process for planning,
+            manufacturing and installing residential lifts. We assess your
+            home, understand your requirements and complete the installation
+            with proper testing and after-sales support in Chennai.
           </p>
         </div>
 
+        {/* Process Steps */}
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step) => {
             const Icon = step.icon;
@@ -88,14 +92,16 @@ export default function Services() {
           })}
         </div>
 
+        {/* After-Sales Support */}
         <div className="mt-16 rounded-3xl bg-amber-500 p-8 md:p-12">
           <h3 className="text-3xl font-bold text-slate-950">
-            Professional service beyond installation.
+            Professional support beyond installation.
           </h3>
 
           <p className="mt-4 max-w-2xl leading-7 text-slate-800">
-            Our support continues after installation with service and
-            maintenance assistance for your residential lift.
+            Our support continues after installation with service,
+            maintenance and assistance for your residential lift, helping
+            homeowners enjoy reliable day-to-day operation.
           </p>
         </div>
       </div>
