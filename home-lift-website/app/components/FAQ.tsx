@@ -7,32 +7,32 @@ const questions = [
   {
     question: "Can a home lift be installed in an existing house?",
     answer:
-      "Yes. KVM Home Lift provides solutions for both new and existing homes. The final installation requirements depend on the building and site conditions.",
+      "Yes. KVM Home Lift provides residential lift solutions for both new and existing homes in Chennai. The final installation requirements depend on the building structure and site conditions.",
   },
   {
-    question: "How much space is required?",
+    question: "How much space is required for a home lift?",
     answer:
-      "Some KVM solutions can be planned for compact spaces such as 3 × 3 feet. Exact space requirements should be confirmed during the site assessment.",
+      "Some KVM Home Lift solutions can be planned for compact spaces such as 3 × 3 feet. Exact space requirements depend on the selected lift model and should be confirmed during the site assessment.",
   },
   {
     question: "Do home lifts require major civil work?",
     answer:
-      "The amount of civil work depends on the selected lift model and the existing building conditions. Our team can assess the site and explain the requirements.",
+      "The amount of civil work depends on the selected home lift model and the existing building conditions. Our team can assess the site and explain the installation requirements.",
   },
   {
-    question: "Can the lift design be customised?",
+    question: "Can the home lift design be customised?",
     answer:
-      "Yes. Design, finishes and other requirements can be discussed based on the selected model and the needs of your home.",
+      "Yes. Home lift design, finishes and other requirements can be discussed based on the selected model and the specific needs of your home.",
   },
   {
-    question: "Do you provide installation and testing?",
+    question: "Do you provide home lift installation and testing?",
     answer:
-      "Yes. Our process includes installation followed by testing and safety checks before handover.",
+      "Yes. KVM Home Lift provides installation followed by testing and safety checks before the lift is handed over to the customer.",
   },
   {
-    question: "Do you provide after-sales support?",
+    question: "Do you provide home lift after-sales support?",
     answer:
-      "Yes. KVM provides service and maintenance support after installation.",
+      "Yes. KVM Home Lift provides service and maintenance support after installation to help maintain reliable day-to-day operation.",
   },
 ];
 
@@ -42,16 +42,25 @@ export default function FAQ() {
   return (
     <section id="faq" className="bg-white py-24">
       <div className="mx-auto max-w-4xl px-6">
+
+        {/* Section Header */}
         <div className="text-center">
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-600">
-            FAQ
+            Home Lift FAQ
           </p>
 
           <h2 className="mt-3 text-4xl font-bold md:text-5xl">
-            Questions, answered.
+            Frequently Asked Questions About Home Lifts.
           </h2>
+
+          <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-600">
+            Find answers to common questions about KVM Home Lift residential
+            lifts, installation, space requirements, customisation, testing
+            and after-sales support in Chennai.
+          </p>
         </div>
 
+        {/* FAQ Accordion */}
         <div className="mt-12 divide-y divide-slate-200 border-y border-slate-200">
           {questions.map((item, index) => {
             const isOpen = active === index;
@@ -61,6 +70,7 @@ export default function FAQ() {
                 <button
                   type="button"
                   onClick={() => setActive(isOpen ? null : index)}
+                  aria-expanded={isOpen}
                   className="flex w-full items-center justify-between gap-5 py-6 text-left"
                 >
                   <span className="font-semibold text-slate-950">
