@@ -71,10 +71,7 @@ export default function Projects() {
       );
 
       setProjects((previous) => {
-        if (
-          JSON.stringify(previous) ===
-          JSON.stringify(validProjects)
-        ) {
+        if (JSON.stringify(previous) === JSON.stringify(validProjects)) {
           return previous;
         }
 
@@ -86,9 +83,7 @@ export default function Projects() {
       console.error("Projects API fetch error:", error);
 
       setApiError(
-        error instanceof Error
-          ? error.message
-          : "Unable to load projects."
+        error instanceof Error ? error.message : "Unable to load projects."
       );
     } finally {
       setLoading(false);
@@ -105,9 +100,6 @@ export default function Projects() {
 
   /* =========================================================
      REFRESH WHEN TAB / WINDOW BECOMES ACTIVE
-     
-     No setInterval.
-     This prevents unnecessary repeated API requests.
   ========================================================= */
 
   useEffect(() => {
@@ -283,22 +275,25 @@ export default function Projects() {
       className="scroll-mt-24 bg-slate-50 py-24"
     >
       <div className="mx-auto max-w-7xl px-6">
+
         {/* =====================================================
             HEADER
         ===================================================== */}
 
         <div className="max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-600">
-            Our Projects
+            KVM Home Lift Projects
           </p>
 
           <h2 className="mt-3 text-4xl font-bold text-slate-950 md:text-5xl">
-            Our work speaks for itself.
+            Residential Lift Projects & Installations.
           </h2>
 
           <p className="mt-5 leading-7 text-slate-600">
-            Explore our residential lift installations and
-            ongoing projects.
+            Explore KVM Home Lift residential lift installations and
+            ongoing projects. Our project portfolio showcases home lift
+            solutions planned and installed for different residential
+            requirements in Chennai.
           </p>
         </div>
 
@@ -321,7 +316,7 @@ export default function Projects() {
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-amber-500" />
 
             <p className="mt-4 text-sm text-slate-500">
-              Loading our projects...
+              Loading our residential lift projects...
             </p>
           </div>
         )}
@@ -333,12 +328,11 @@ export default function Projects() {
         {!loading && activeProjects.length === 0 && (
           <div className="mt-12 rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
             <h3 className="text-xl font-bold text-slate-950">
-              Projects coming soon
+              Residential Lift Projects Coming Soon
             </h3>
 
             <p className="mt-2 text-sm text-slate-500">
-              We are currently building our project
-              portfolio.
+              We are currently building our home lift project portfolio.
             </p>
           </div>
         )}
@@ -358,9 +352,7 @@ export default function Projects() {
                   expandedProjectId === project.id;
 
                 const hasLongDescription =
-                  isLongDescription(
-                    project.description
-                  );
+                  isLongDescription(project.description);
 
                 return (
                   <article
@@ -382,16 +374,13 @@ export default function Projects() {
                       hover:shadow-xl
                     "
                   >
-                    {/* =================================================
-                        IMAGE
-                        Fixed height so card size does not change
-                    ================================================= */}
+                    {/* IMAGE */}
 
                     <div className="relative h-72 shrink-0 overflow-hidden">
                       {project.image ? (
                         <Image
                           src={project.image}
-                          alt={project.title}
+                          alt={`${project.title} - KVM Home Lift residential lift project in ${project.location}`}
                           fill
                           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                           className="
@@ -412,14 +401,11 @@ export default function Projects() {
                       )}
                     </div>
 
-                    {/* =================================================
-                        CARD CONTENT
-                    ================================================= */}
+                    {/* CARD CONTENT */}
 
                     <div className="flex flex-1 flex-col p-6">
-                      {/* =================================================
-                          TITLE + STATUS
-                      ================================================= */}
+
+                      {/* TITLE + STATUS */}
 
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
@@ -459,20 +445,13 @@ export default function Projects() {
                         </span>
                       </div>
 
-                      {/* =================================================
-                          PROJECT TYPE
-                      ================================================= */}
+                      {/* PROJECT TYPE */}
 
                       <p className="mt-4 text-sm font-semibold text-amber-600">
                         {project.type}
                       </p>
 
-                      {/* =================================================
-                          DESCRIPTION
-                          
-                          Fixed minimum area.
-                          More/Back expands inside the card.
-                      ================================================= */}
+                      {/* DESCRIPTION */}
 
                       <div
                         className={`
@@ -503,9 +482,7 @@ export default function Projects() {
                         </p>
                       </div>
 
-                      {/* =================================================
-                          MORE / BACK + ARROW
-                      ================================================= */}
+                      {/* MORE / BACK + ARROW */}
 
                       <div className="mt-4 flex items-center justify-between">
                         {hasLongDescription ? (
@@ -567,9 +544,7 @@ export default function Projects() {
               })}
             </div>
 
-            {/* =========================================================
-                MORE PROJECTS BUTTON
-            ========================================================= */}
+            {/* MORE PROJECTS BUTTON */}
 
             {hasMoreProjects && !showAll && (
               <div className="mt-14 flex justify-center">
@@ -600,7 +575,7 @@ export default function Projects() {
                   <span>
                     {isAnimating
                       ? "Loading Projects..."
-                      : "More Projects"}
+                      : "More Residential Projects"}
                   </span>
 
                   <ChevronDown
@@ -615,9 +590,7 @@ export default function Projects() {
               </div>
             )}
 
-            {/* =========================================================
-                SHOW LESS BUTTON
-            ========================================================= */}
+            {/* SHOW LESS BUTTON */}
 
             {hasMoreProjects && showAll && (
               <div className="mt-14 flex justify-center">
