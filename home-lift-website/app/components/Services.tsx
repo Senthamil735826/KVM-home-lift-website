@@ -64,7 +64,7 @@ export default function Services() {
             KVM Home Lift follows a structured process for planning,
             manufacturing and installing residential lifts. We assess your
             home, understand your requirements and complete the installation
-            with proper testing and after-sales support in Chennai.
+            with proper testing and after-sales support.
           </p>
         </div>
 

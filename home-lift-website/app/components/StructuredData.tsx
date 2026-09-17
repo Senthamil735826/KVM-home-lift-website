@@ -4,10 +4,18 @@ export default function StructuredData() {
     "@type": "LocalBusiness",
     name: "KVM Home Lift",
     url: "https://kvm-home-lift-website.vercel.app/",
-    telephone: "9344514978",
+    telephone: "+91-9344514978",
     email: "kvmhomelift@gmail.com",
     description:
-      "KVM Home Lift provides modern and reliable home lift solutions in Chennai.",
+      "KVM Home Lift provides modern and reliable residential lift solutions from Karaikudi, Tamil Nadu.",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "G-3, SIDCO Industrial Estate, Devakottai Rasthaa",
+      addressLocality: "Karaikudi",
+      addressRegion: "Tamil Nadu",
+      postalCode: "630005",
+      addressCountry: "IN",
+    },
   };
 
   return (

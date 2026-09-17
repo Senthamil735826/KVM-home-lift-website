@@ -107,9 +107,9 @@ export default function Contact() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-slate-500">
-            Looking for a home lift in Chennai? Tell us about your
-            residential lift requirements, and the KVM Home Lift team
-            will contact you shortly.
+            Looking for a reliable home lift solution? Tell us about your
+            residential lift requirements, and the KVM Home Lift team will
+            contact you shortly.
           </p>
 
         </div>

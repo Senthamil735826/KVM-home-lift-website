@@ -32,7 +32,7 @@ export default function About() {
         <div className="relative overflow-hidden rounded-3xl">
           <Image
             src="/images/install-team.jpg"
-            alt="KVM Home Lift installation team in Chennai"
+            alt="KVM Home Lift installation team"
             width={900}
             height={900}
             className="h-[600px] w-full object-cover"
@@ -52,7 +52,7 @@ export default function About() {
           <p className="mt-6 leading-8 text-slate-600">
             KVM Home Lift specialises in residential elevator manufacturing
             and engineering, providing practical home lift solutions for new
-            and existing homes in Chennai. Our solutions focus on safety,
+            and existing homes across Tamil Nadu. Our solutions focus on safety,
             comfort, space efficiency and reliable service.
           </p>
 

@@ -293,7 +293,7 @@ export default function Projects() {
             Explore KVM Home Lift residential lift installations and
             ongoing projects. Our project portfolio showcases home lift
             solutions planned and installed for different residential
-            requirements in Chennai.
+            requirements.
           </p>
         </div>
 

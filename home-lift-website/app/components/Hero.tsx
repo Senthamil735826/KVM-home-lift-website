@@ -60,9 +60,8 @@ export default function Hero() {
 
           {/* Description */}
           <p className="mt-7 max-w-xl text-lg leading-8 text-white/70">
-            KVM Home Lift provides premium home lift solutions in Chennai,
-            combining safety, comfort, elegant design and reliable service for
-            modern homes.
+            KVM Home Lift provides premium home lift solutions for modern homes,
+            combining safety, comfort, elegant design and reliable service.
           </p>
 
           {/* Buttons */}

@@ -12,9 +12,9 @@ import Contact from "./components/contact";
 import Footer from "./components/Footer";
 
 export const metadata: Metadata = {
-  title: "KVM Home Lift | Home Lifts in Chennai",
+  title: "KVM Home Lift | Home Lift Solutions in Karaikudi",
   description:
-    "KVM Home Lift provides modern and reliable home lift solutions in Chennai.",
+    "KVM Home Lift provides modern and reliable residential lift solutions from Karaikudi, Tamil Nadu.",
 };
 
 export default function Home() {

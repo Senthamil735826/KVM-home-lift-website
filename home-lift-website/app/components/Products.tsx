@@ -139,7 +139,7 @@ export default function Products() {
             Explore KVM Home Lift residential lift solutions designed for
             safety, comfort, space efficiency and everyday convenience.
             Our home lifts are suitable for modern homes and residential
-            properties in Chennai.
+            properties.
           </p>
         </div>
 

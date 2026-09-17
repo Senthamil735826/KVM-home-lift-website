@@ -7,7 +7,7 @@ const questions = [
   {
     question: "Can a home lift be installed in an existing house?",
     answer:
-      "Yes. KVM Home Lift provides residential lift solutions for both new and existing homes in Chennai. The final installation requirements depend on the building structure and site conditions.",
+      "Yes. KVM Home Lift provides residential lift solutions for both new and existing homes. The final installation requirements depend on the building structure and site conditions.",
   },
   {
     question: "How much space is required for a home lift?",
@@ -56,7 +56,7 @@ export default function FAQ() {
           <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-600">
             Find answers to common questions about KVM Home Lift residential
             lifts, installation, space requirements, customisation, testing
-            and after-sales support in Chennai.
+            and after-sales support.
           </p>
         </div>
 

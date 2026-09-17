@@ -21,9 +21,9 @@ export default function Footer() {
             />
 
             <p className="mt-6 max-w-md leading-7 text-white/60">
-              KVM Home Lift provides residential home lift solutions in
-              Chennai, with a focus on safe design, professional
-              installation, reliable service and after-sales support.
+              KVM Home Lift provides residential home lift solutions, with a
+              focus on safe design, professional installation, reliable service
+              and after-sales support.
             </p>
 
             {/* Phone Button */}
