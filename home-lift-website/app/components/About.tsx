@@ -10,12 +10,12 @@ const points = [
   {
     icon: Ruler,
     title: "Space-Saving Design",
-    text: "Compact solutions designed to make efficient use of available space.",
+    text: "Compact home lift solutions designed to make efficient use of available space.",
   },
   {
     icon: Settings,
     title: "Customised Solutions",
-    text: "Lift designs can be planned according to the requirements and conditions of each home.",
+    text: "Home lift designs can be planned according to the requirements and conditions of each home.",
   },
   {
     icon: BadgeCheck,
@@ -28,29 +28,32 @@ export default function About() {
   return (
     <section id="about" className="bg-slate-50 py-24">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-2">
+        {/* Image */}
         <div className="relative overflow-hidden rounded-3xl">
           <Image
             src="/images/install-team.jpg"
-            alt="KVM Home Lift"
+            alt="KVM Home Lift installation team in Chennai"
             width={900}
             height={900}
             className="h-[600px] w-full object-cover"
           />
         </div>
 
+        {/* Content */}
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-600">
-            About KVM
+            About KVM Home Lift
           </p>
 
           <h2 className="mt-3 text-4xl font-bold text-slate-950 md:text-5xl">
-            Engineering comfort for modern homes.
+            Reliable Home Lift Solutions for Modern Homes.
           </h2>
 
           <p className="mt-6 leading-8 text-slate-600">
             KVM Home Lift specialises in residential elevator manufacturing
-            and engineering, creating practical lift solutions for new and
-            existing homes.
+            and engineering, providing practical home lift solutions for new
+            and existing homes in Chennai. Our solutions focus on safety,
+            comfort, space efficiency and reliable service.
           </p>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
