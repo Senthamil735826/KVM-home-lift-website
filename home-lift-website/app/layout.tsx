@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "KVM Home Lift provides modern and reliable residential lift solutions from Karaikudi, Tamil Nadu.",
   icons: {
-    icon: "/images/Company-og-img.jpeg",
+    icon: "/images/Company-og-img.png",
   },
   verification: {
     google: "XHDn3TZCwqP0hgf3u7XdF2pb3TNq1HScOX9k",
